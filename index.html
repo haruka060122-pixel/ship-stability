@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>船舶壓載水與自由液面效應即時模擬器（廂型／三角形／圓形）</title>
+  <title>船舶壓載水與自由液面效應即時模擬器（廂型船／三角形船體／圓柱體船）</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -192,7 +192,7 @@
   <nav class="hull-nav-bar">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2 text-xs font-bold text-sky-300/90">
-        <span>🧭 液艙幾何形狀切換：</span>
+        <span>🧭 船體外型幾何切換：</span>
       </div>
       <div class="flex items-center gap-1.5 sm:gap-2">
         <button type="button" id="tabBtnBox" onclick="switchHullPage('box')"
@@ -201,11 +201,11 @@
         </button>
         <button type="button" id="tabBtnTriangle" onclick="switchHullPage('triangle')"
           class="hull-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border border-slate-700 bg-slate-900/80 text-slate-300">
-          🔺 三角形液艙（單艙 i = LB³/36）
+          🔻 三角形船體（▽ 單艙 i = LB³/36）
         </button>
         <button type="button" id="tabBtnCircle" onclick="switchHullPage('circle')"
           class="hull-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border border-slate-700 bg-slate-900/80 text-slate-300">
-          ⭕ 圓形液艙（單艙 i = πd⁴/64）
+          ⭕ 圓柱體船（◯ 單艙 i = πd⁴/64）
         </button>
       </div>
     </div>
@@ -595,20 +595,20 @@
   </div>
 
   <!-- =====================================================================
-       頁面二：三角形液艙船舶（單一艙間 + 即時船體橫傾 + 題目互動 + 三色計算表）
+       頁面二：三角形船體（▽ 整艘船外殼為三角形，底部單一三角形艙）
        ===================================================================== -->
   <div id="pageTriangle" class="hidden">
     <header class="sticky-stage">
       <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2.5">
-            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold text-sm">🔺</span>
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold text-sm">🔻</span>
             <div>
               <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white leading-tight">
-                三角形液艙（單艙）與自由液面效應即時模擬器（i = LB³/36）
+                三角形船體（▽ V型尖底船殼・單艙）即時模擬器（i = LB³/36）
               </h1>
               <p class="text-[11px] text-emerald-300/85">
-                單一三角形尖底液艙慣性矩 i = (L × B³) / 36 ｜ 修改題目數值，船體即時左右橫傾
+                整艘船體橫剖面為三角形（▽），底部單一壓載水艙 ｜ 修改題目數值，整艘三角形船體即時左右橫傾
               </p>
             </div>
           </div>
@@ -647,7 +647,7 @@
           <div class="absolute top-2 right-2 pointer-events-none px-2.5 py-1 rounded-xl bg-slate-950/80 border border-emerald-400/35 text-right backdrop-blur-sm">
             <div class="text-[10px] text-slate-400 uppercase tracking-wider">即時橫傾角 θ</div>
             <div id="triHudHeelDirection" class="text-xs sm:text-sm font-extrabold text-amber-300 mono">
-              左傾 3.48° (Port)
+              左傾 3.47° (Port)
             </div>
           </div>
         </div>
@@ -656,7 +656,7 @@
           <div class="rounded-xl px-3 py-1.5 bg-sky-950/75 border border-sky-400/35 flex items-center justify-between">
             <div>
               <div class="text-[11px] text-sky-300/85">橫傾角 θ</div>
-              <div id="triPillAngle" class="text-base sm:text-lg font-extrabold text-sky-200 mono">3.48°</div>
+              <div id="triPillAngle" class="text-base sm:text-lg font-extrabold text-sky-200 mono">3.47°</div>
             </div>
             <span id="triPillDirTag" class="text-[11px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">左傾</span>
           </div>
@@ -689,18 +689,18 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-6 pb-16">
-      <!-- 三角形互動式底線題目欄（單一艙間） -->
+      <!-- 三角形船體互動式底線題目欄 -->
       <section class="rounded-2xl bg-[#0b222d]/95 border border-emerald-400/25 p-4 sm:p-6 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold mono">SECTION 00</span>
-            <h2 class="text-base sm:text-lg font-bold text-white">互動式底線題目欄（單一三角形艙・修改金色底線數值上方船體即時橫傾）</h2>
+            <h2 class="text-base sm:text-lg font-bold text-white">互動式底線題目欄（三角形船體・單艙・修改數值上方三角船體即時橫傾）</h2>
           </div>
-          <span class="text-xs text-emerald-300/85">單艙無縱向艙壁分隔（n = 1）</span>
+          <span class="text-xs text-emerald-300/85">船體橫剖面為三角形（▽），單一底部壓載水艙</span>
         </div>
 
         <div class="rounded-xl bg-slate-950/70 border border-slate-700/75 p-4 sm:p-5 text-sm sm:text-base leading-loose text-slate-100">
-          某船在有壓載水情況下，原本單一<strong>三角形尖底壓載水艙</strong>裝滿
+          某<strong>三角形橫剖面船體（V 型尖底船）</strong>，其單一底部壓載水艙原本裝滿
           <input id="triQLiquid" type="text" value="海水" class="blank-input w-16" oninput="syncTriFromProblem('liquid')" />
           （比重
           <input id="triQD1" type="number" step="0.001" value="1.025" class="blank-input w-20" oninput="syncTriFromProblem('d1')" />
@@ -710,15 +710,15 @@
           <input id="triQKm" type="number" step="0.1" value="8.2" class="blank-input w-16" oninput="syncTriFromProblem('km')" />
           公尺，KG =
           <input id="triQKg" type="number" step="0.1" value="7.4" class="blank-input w-16" oninput="syncTriFromProblem('kg')" />
-          公尺。該單一三角形艙長
+          公尺。該單一壓載水艙長
           <input id="triQL" type="number" step="0.5" value="16" class="blank-input w-16" oninput="syncTriFromProblem('L')" />
-          公尺、艙頂最大寬度
+          公尺、滿艙頂寬
           <input id="triQB" type="number" step="0.5" value="18" class="blank-input w-16" oninput="syncTriFromProblem('B')" />
           公尺、深
           <input id="triQH" type="number" step="0.1" value="1.6" class="blank-input w-16" oninput="syncTriFromProblem('H')" />
           公尺（無縱向艙壁分隔）。若將艙內水量泵出
           <input id="triQFraction" type="text" value="一半" class="blank-input w-24" oninput="syncTriFromProblem('fraction')" />
-          ，且引起船體重心橫向力臂 dh =
+          ，且船上貨物橫向移動產生等效橫向力臂 dh =
           <input id="triQDh" type="number" step="0.1" value="3.2" class="blank-input w-16" oninput="syncTriFromProblem('dh')" />
           公尺（傾向
           <input id="triQDir" type="text" value="左舷" class="blank-input w-16" oninput="syncTriFromProblem('dir')" />
@@ -727,7 +727,7 @@
 
         <div class="mt-3 rounded-xl bg-amber-500/10 border border-amber-400/35 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           <div id="triProblemParseStatus" class="text-amber-200 font-medium">
-            📌 <strong>題意解析：</strong>單一三角形艙（無隔板），泵出 <span class="text-yellow-300 font-bold">118.08 噸</span>（剩餘 50%），目前水面寬度 <span class="mono text-sky-300">B = 12.73 m</span>，慣性矩 <span class="mono text-emerald-300">i = LB³/36 = 914.43 m⁴</span>。
+            📌 <strong>題意解析：</strong>三角形船體（單艙無隔板），泵出 <span class="text-yellow-300 font-bold">118.08 噸</span>（剩餘 50%），目前水面寬度 <span class="mono text-sky-300">B = 12.73 m</span>，慣性矩 <span class="mono text-emerald-300">i = LB³/36 = 914.43 m⁴</span>。
           </div>
         </div>
 
@@ -735,11 +735,11 @@
           <span class="text-slate-400">快速切換範例：</span>
           <button type="button" onclick="applyTriPreset('default')"
             class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold transition">
-            🔺 單一三角艙・泵出一半（左傾）
+            🔻 三角形船體・單艙泵出一半（左傾）
           </button>
           <button type="button" onclick="applyTriPreset('starboard')"
             class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 font-semibold transition">
-            🚢 單一三角艙・泵出四分之三向「右舷」傾斜
+            🚢 三角形船體・泵出四分之三向「右舷」傾斜
           </button>
           <button type="button" onclick="applyTriPreset('even')"
             class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-semibold transition">
@@ -753,7 +753,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-md bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold mono">SECTION 01</span>
-            <h2 class="text-base sm:text-lg font-bold text-white">三角形液艙（單艙）自由液面與橫傾計算表（i = LB³/36）</h2>
+            <h2 class="text-base sm:text-lg font-bold text-white">三角形船體（單艙）自由液面與橫傾計算表（i = LB³/36）</h2>
           </div>
         </div>
 
@@ -848,24 +848,24 @@
               </div>
             </div>
             <div class="mt-4 pt-3 border-t border-sky-400/25 text-[11px] text-sky-200/85">
-              <strong>單一三角形艙特性：</strong><br />
+              <strong>三角形船體特性：</strong><br />
               水面寬度 <span class="mono text-amber-300">B</span> 隨剩餘面積開根號變化（<span class="mono">B = B₀ × √(填裝率)</span>），且慣性矩分母為 <span class="mono text-emerald-300">36</span>。
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 單一三角形艙即時拉桿控制 -->
+      <!-- 單一壓載艙即時拉桿控制 -->
       <section class="rounded-2xl bg-[#0b222d]/95 border border-emerald-400/25 p-4 sm:p-6 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-md bg-sky-400/20 border border-sky-400/40 text-sky-300 text-xs font-bold mono">SECTION 02</span>
-            <h2 class="text-base sm:text-lg font-bold text-white">單一三角形液艙即時液位拉桿控制</h2>
+            <h2 class="text-base sm:text-lg font-bold text-white">三角形船體・單一底部壓載水艙即時液位拉桿</h2>
           </div>
         </div>
         <div class="rounded-xl p-4 bg-slate-900/85 border border-amber-400/50 space-y-2.5 max-w-xl">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-extrabold text-white">🔺 單一中央三角形尖底液艙</span>
+            <span class="text-sm font-extrabold text-white">🔻 三角形船體底部壓載艙（單艙）</span>
             <span id="triSinglePctBadge" class="text-xs font-bold px-2.5 py-0.5 rounded bg-amber-400/20 text-amber-300 mono">50%</span>
           </div>
           <input id="triSingleSlider" type="range" min="0" max="100" value="50" class="tank-slider slack"
@@ -879,7 +879,7 @@
       </section>
     </main>
   </div><!-- =====================================================================
-       頁面三：圓形液艙船舶（單一艙間 + 即時船體橫傾 + 題目互動 + 三色計算表）
+       頁面三：圓柱體船（◯ 整艘船外殼為圓柱體橫剖面，底部單一壓載艙）
        ===================================================================== -->
   <div id="pageCircle" class="hidden">
     <header class="sticky-stage">
@@ -889,10 +889,10 @@
             <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold text-sm">⭕</span>
             <div>
               <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white leading-tight">
-                圓形液艙（單艙）與自由液面效應即時模擬器（i = πd⁴/64）
+                圓柱體船（◯ 圓筒形船殼・單艙）即時模擬器（i = πd⁴/64）
               </h1>
               <p class="text-[11px] text-amber-300/85">
-                單一圓柱形液艙慣性矩 i = (π × d⁴) / 64 ｜ 修改題目數值，船體即時左右橫傾
+                整艘船體橫剖面為圓柱體（◯），底部單一壓載水艙 ｜ 修改題目數值，整艘圓柱體船即時滾動橫傾
               </p>
             </div>
           </div>
@@ -931,7 +931,7 @@
           <div class="absolute top-2 right-2 pointer-events-none px-2.5 py-1 rounded-xl bg-slate-950/80 border border-amber-400/35 text-right backdrop-blur-sm">
             <div class="text-[10px] text-slate-400 uppercase tracking-wider">即時橫傾角 θ</div>
             <div id="cirHudHeelDirection" class="text-xs sm:text-sm font-extrabold text-amber-300 mono">
-              左傾 3.55° (Port)
+              左傾 3.56° (Port)
             </div>
           </div>
         </div>
@@ -940,7 +940,7 @@
           <div class="rounded-xl px-3 py-1.5 bg-sky-950/75 border border-sky-400/35 flex items-center justify-between">
             <div>
               <div class="text-[11px] text-sky-300/85">橫傾角 θ</div>
-              <div id="cirPillAngle" class="text-base sm:text-lg font-extrabold text-sky-200 mono">3.55°</div>
+              <div id="cirPillAngle" class="text-base sm:text-lg font-extrabold text-sky-200 mono">3.56°</div>
             </div>
             <span id="cirPillDirTag" class="text-[11px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">左傾</span>
           </div>
@@ -973,18 +973,18 @@
     </header>
 
     <main class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-6 pb-16">
-      <!-- 圓形互動式底線題目欄（單一艙間） -->
+      <!-- 圓柱體船互動式底線題目欄 -->
       <section class="rounded-2xl bg-[#0b222d]/95 border border-amber-400/25 p-4 sm:p-6 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold mono">SECTION 00</span>
-            <h2 class="text-base sm:text-lg font-bold text-white">互動式底線題目欄（單一圓形艙・修改金色底線數值上方船體即時橫傾）</h2>
+            <h2 class="text-base sm:text-lg font-bold text-white">互動式底線題目欄（圓柱體船・單艙・修改數值上方圓柱船體即時橫傾）</h2>
           </div>
-          <span class="text-xs text-amber-300/85">單艙無縱向艙壁分隔（n = 1）</span>
+          <span class="text-xs text-amber-300/85">船體橫剖面為圓形（◯ 圓柱體船身），單一底部壓載水艙</span>
         </div>
 
         <div class="rounded-xl bg-slate-950/70 border border-slate-700/75 p-4 sm:p-5 text-sm sm:text-base leading-loose text-slate-100">
-          某船在有壓載水情況下，原本單一<strong>直立圓柱形液艙</strong>裝滿
+          某<strong>圓柱體橫剖面船體（圓筒形船身）</strong>，其單一底部壓載水艙原本裝滿
           <input id="cirQLiquid" type="text" value="海水" class="blank-input w-16" oninput="syncCirFromProblem('liquid')" />
           （比重
           <input id="cirQD1" type="number" step="0.001" value="1.025" class="blank-input w-20" oninput="syncCirFromProblem('d1')" />
@@ -994,13 +994,13 @@
           <input id="cirQKm" type="number" step="0.1" value="8.2" class="blank-input w-16" oninput="syncCirFromProblem('km')" />
           公尺，KG =
           <input id="cirQKg" type="number" step="0.1" value="7.4" class="blank-input w-16" oninput="syncCirFromProblem('kg')" />
-          公尺。該單一圓艙內徑 d =
+          公尺。該圓柱體船艙等值液面直徑 d =
           <input id="cirQD" type="number" step="0.2" value="8.0" class="blank-input w-16" oninput="syncCirFromProblem('D')" />
           公尺、深 H =
           <input id="cirQH" type="number" step="0.2" value="5.0" class="blank-input w-16" oninput="syncCirFromProblem('H')" />
           公尺（無縱向艙壁分隔）。若將艙內水量泵出
           <input id="cirQFraction" type="text" value="一半" class="blank-input w-24" oninput="syncCirFromProblem('fraction')" />
-          ，且引起船體重心橫向力臂 dh =
+          ，且船上貨物橫向移動產生等效橫向力臂 dh =
           <input id="cirQDh" type="number" step="0.1" value="3.4" class="blank-input w-16" oninput="syncCirFromProblem('dh')" />
           公尺（傾向
           <input id="cirQDir" type="text" value="左舷" class="blank-input w-16" oninput="syncCirFromProblem('dir')" />
@@ -1009,7 +1009,7 @@
 
         <div class="mt-3 rounded-xl bg-amber-500/10 border border-amber-400/35 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
           <div id="cirProblemParseStatus" class="text-amber-200 font-medium">
-            📌 <strong>題意解析：</strong>單一圓形艙（d = 8.0 m），泵出 <span class="text-yellow-300 font-bold">128.81 噸</span>（剩餘 50%），圓形慣性矩 <span class="mono text-emerald-300">i = πd⁴/64 = 201.06 m⁴</span>，橫傾角 <span class="mono text-sky-300">3.55° (左傾)</span>。
+            📌 <strong>題意解析：</strong>圓柱體船（單艙 d = 8.0 m），泵出 <span class="text-yellow-300 font-bold">128.81 噸</span>（剩餘 50%），慣性矩 <span class="mono text-emerald-300">i = πd⁴/64 = 201.06 m⁴</span>，橫傾角 <span class="mono text-sky-300">3.56° (左傾)</span>。
           </div>
         </div>
 
@@ -1017,15 +1017,15 @@
           <span class="text-slate-400">快速切換範例：</span>
           <button type="button" onclick="applyCirPreset('default')"
             class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold transition">
-            ⭕ 單一圓艙（d = 8.0m・泵出一半向「左舷」）
+            ⭕ 圓柱體船（d = 8.0m・泵出一半向「左舷」）
           </button>
           <button type="button" onclick="applyCirPreset('largeD')"
             class="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/40 text-red-200 font-semibold transition">
-            ⚠️ 大直徑圓艙（d = 12.0m → d⁴ 效應劇增）
+            ⚠️ 大直徑圓柱船（d = 12.0m → d⁴ 效應劇增）
           </button>
           <button type="button" onclick="applyCirPreset('starboard')"
             class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 font-semibold transition">
-            🚢 單一圓艙・泵出四分之三向「右舷」傾斜
+            🚢 圓柱體船・泵出四分之三向「右舷」傾斜
           </button>
         </div>
       </section>
@@ -1035,7 +1035,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold mono">SECTION 01</span>
-            <h2 class="text-base sm:text-lg font-bold text-white">圓形液艙（單艙）自由液面與橫傾計算表（i = πd⁴/64）</h2>
+            <h2 class="text-base sm:text-lg font-bold text-white">圓柱體船（單艙）自由液面與橫傾計算表（i = πd⁴/64）</h2>
           </div>
         </div>
 
@@ -1126,24 +1126,24 @@
               </div>
             </div>
             <div class="mt-4 pt-3 border-t border-sky-400/25 text-[11px] text-sky-200/85">
-              <strong>單一圓形艙特性：</strong><br />
-              自由液面慣性矩與直徑 <span class="mono text-amber-300">d⁴</span> 成正比，任何方向傾斜時液面形狀皆維持圓形不變。
+              <strong>圓柱體船特性：</strong><br />
+              整艘船橫剖面為圓形，自由液面慣性矩與 <span class="mono text-amber-300">d⁴</span> 成正比，橫傾時浮心 B 始終位於圓心正下方。
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 單一圓形艙即時拉桿控制 -->
+      <!-- 圓柱體船單一壓載艙拉桿控制 -->
       <section class="rounded-2xl bg-[#0b222d]/95 border border-amber-400/25 p-4 sm:p-6 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-md bg-sky-400/20 border border-sky-400/40 text-sky-300 text-xs font-bold mono">SECTION 02</span>
-            <h2 class="text-base sm:text-lg font-bold text-white">單一圓形液艙即時液位拉桿控制</h2>
+            <h2 class="text-base sm:text-lg font-bold text-white">圓柱體船・單一底部壓載水艙即時液位拉桿</h2>
           </div>
         </div>
         <div class="rounded-xl p-4 bg-slate-900/85 border border-amber-400/50 space-y-2.5 max-w-xl">
           <div class="flex items-center justify-between">
-            <span class="text-sm font-extrabold text-white">⭕ 單一中央直立圓柱形液艙</span>
+            <span class="text-sm font-extrabold text-white">⭕ 圓柱體船底部壓載艙（單艙）</span>
             <span id="cirSinglePctBadge" class="text-xs font-bold px-2.5 py-0.5 rounded bg-amber-400/20 text-amber-300 mono">50%</span>
           </div>
           <input id="cirSingleSlider" type="range" min="0" max="100" value="50" class="tank-slider slack"
@@ -1589,7 +1589,7 @@
     }
 
     // =========================================================================
-    // 第二頁：三角形液艙（單艙）互動引擎（題目 <-> 船體橫傾 <-> 三色計算表）
+    // 第二頁：三角形船體（▽ 整艘船外殼為三角形橫剖面，底部單一壓載艙）
     // =========================================================================
     const triState = {
       disp: 10000, km: 8.2, kg: 7.4, L: 16, B: 18, H: 1.6, d1: 1.025, dh: 3.2,
@@ -1605,7 +1605,7 @@
       document.getElementById(map[key]).textContent = (triState.layers[key] ? '✓ ' : '✕ ') + labels[key];
     }
 
-    function syncTriFromProblem(source) {
+    function syncTriFromProblem() {
       triState.d1 = parseFloat(document.getElementById('triQD1').value) || 1.025;
       triState.disp = parseFloat(document.getElementById('triQDisp').value) || 10000;
       triState.km = parseFloat(document.getElementById('triQKm').value) || 8.2;
@@ -1702,7 +1702,7 @@
       document.getElementById('triOutThetaDir').textContent = dirText;
 
       document.getElementById('triProblemParseStatus').innerHTML =
-        `📌 <strong>題意解析：</strong>單一三角形艙（無隔板），泵出 <span class="text-yellow-300 font-bold">${w.toFixed(2)} 噸</span>（剩餘 ${Math.round(triState.fillPct * 100)}%），目前水面寬度 <span class="mono text-sky-300">B = ${B.toFixed(2)} m</span>，慣性矩 <span class="mono text-emerald-300">i = ${i.toFixed(2)} m⁴</span>。`;
+        `📌 <strong>題意解析：</strong>三角形船體（單艙無隔板），泵出 <span class="text-yellow-300 font-bold">${w.toFixed(2)} 噸</span>（剩餘 ${Math.round(triState.fillPct * 100)}%），目前水面寬度 <span class="mono text-sky-300">B = ${B.toFixed(2)} m</span>，慣性矩 <span class="mono text-emerald-300">i = ${i.toFixed(2)} m⁴</span>。`;
 
       applyAlarmStyles('triAlarmBadge', 'triAlarmDot', 'triAlarmText', null, null, alarmLevel);
     }
@@ -1717,7 +1717,7 @@
       } else if (type === 'even') {
         document.getElementById('triQFraction').value = '一半'; document.getElementById('triQDh').value = '0'; document.getElementById('triQDir').value = '正浮';
       }
-      syncTriFromProblem('preset');
+      syncTriFromProblem();
     }
 
     function drawTriangleShip() {
@@ -1738,54 +1738,72 @@
       for (let x = 0; x <= W; x += 12) ctx.lineTo(x, waterY + Math.sin(x * 0.025 + state.wavePhase) * 3);
       ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = 'rgba(14, 116, 144, 0.35)'; ctx.fill();
 
-      const cx = W * 0.5, cy = waterY - 8, rad = (triState.visualAngleDeg * Math.PI) / 180;
+      const cx = W * 0.5, cy = waterY - 6, rad = (triState.visualAngleDeg * Math.PI) / 180;
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(rad);
 
-      const hullW = Math.min(W * 0.62, 340), hullH = Math.min(H * 0.58, 136);
-      const deckY = -hullH * 0.52, midY = hullH * 0.02, keelY = hullH * 0.48;
+      // 整艘船體本身就是一個倒三角形（▽）
+      const deckW = Math.min(W * 0.66, 360);
+      const hullH = Math.min(H * 0.64, 154);
+      const deckY = -hullH * 0.48;
+      const keelY = hullH * 0.52;
 
-      // V型三角尖底船殼外輪廓
-      ctx.fillStyle = '#0f2936'; ctx.strokeStyle = '#1ee396'; ctx.lineWidth = 2.5;
+      ctx.fillStyle = '#0f2936';
+      ctx.strokeStyle = '#1ee396';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.moveTo(-hullW / 2, deckY);
-      ctx.lineTo(hullW / 2, deckY);
-      ctx.lineTo(hullW / 2, midY);
+      ctx.moveTo(-deckW / 2, deckY);
+      ctx.lineTo(deckW / 2, deckY);
       ctx.lineTo(0, keelY);
-      ctx.lineTo(-hullW / 2, midY);
       ctx.closePath();
-      ctx.fill(); ctx.stroke();
+      ctx.fill();
+      ctx.stroke();
 
-      // 單一大型三角形尖底液艙
-      const ratio = Math.sqrt(triState.fillPct);
-      if (ratio > 0.02) {
-        const wLeft = -(hullW / 2) * ratio;
-        const wRight = (hullW / 2) * ratio;
-        const wY = keelY - (keelY - midY) * ratio;
+      // 船體底部的單一壓載水艙頂線（佔船深下方 48%）
+      const tankTopRatio = 0.48;
+      const tankTopY = keelY - hullH * tankTopRatio;
+      const tankTopHalfW = (deckW / 2) * tankTopRatio;
 
-        ctx.fillStyle = (triState.fillPct > 0.01 && triState.fillPct < 0.99) ? 'rgba(250, 204, 21, 0.46)' : 'rgba(30, 227, 150, 0.45)';
+      // 依填裝率繪製三角形壓載水
+      const fillRatio = Math.sqrt(triState.fillPct) * tankTopRatio;
+      if (fillRatio > 0.015) {
+        const wHalf = (deckW / 2) * fillRatio;
+        const wY = keelY - hullH * fillRatio;
+
+        ctx.fillStyle = (triState.fillPct > 0.01 && triState.fillPct < 0.99) ? 'rgba(250, 204, 21, 0.48)' : 'rgba(30, 227, 150, 0.45)';
         ctx.beginPath();
-        ctx.moveTo(wLeft, wY);
-        ctx.lineTo(wRight, wY);
+        ctx.moveTo(-wHalf, wY);
+        ctx.lineTo(wHalf, wY);
         ctx.lineTo(0, keelY);
         ctx.closePath();
         ctx.fill();
 
         if (triState.layers.showFSM && triState.fillPct > 0.01 && triState.fillPct < 0.99) {
-          ctx.save(); ctx.translate(0, wY); ctx.rotate(-rad);
-          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.2; ctx.setLineDash([5, 3]);
-          ctx.beginPath(); ctx.moveTo(-wRight * 0.95, 0); ctx.lineTo(wRight * 0.95, 0); ctx.stroke();
+          ctx.save();
+          ctx.translate(0, wY);
+          ctx.rotate(-rad);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([5, 3]);
+          ctx.beginPath();
+          ctx.moveTo(-wHalf * 0.95, 0);
+          ctx.lineTo(wHalf * 0.95, 0);
+          ctx.stroke();
           ctx.restore();
         }
       }
 
-      // 單一三角艙頂線
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(-hullW / 2, midY); ctx.lineTo(hullW / 2, midY); ctx.stroke();
+      // 壓載艙頂甲板分隔線
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-tankTopHalfW, tankTopY);
+      ctx.lineTo(tankTopHalfW, tankTopY);
+      ctx.stroke();
 
-      const scaleY = hullH / 10, gY = keelY - triState.kg * scaleY * 0.7;
+      const scaleY = hullH / 10, gY = keelY - triState.kg * scaleY * 0.72;
       const gvY = gY - (triState.calc.GG1 + triState.calc.G1Gv) * scaleY * 3;
-      const gvX = (triState.calc.effectiveSign || 0) * roundExcel(triState.calc.G2Gv, 3) * hullW * 0.8;
-      const mY = keelY - triState.km * scaleY * 0.7;
+      const gvX = (triState.calc.effectiveSign || 0) * roundExcel(triState.calc.G2Gv, 3) * deckW * 0.8;
+      const mY = keelY - triState.km * scaleY * 0.72;
 
       if (triState.layers.showG) {
         ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, gY, 4, 0, Math.PI * 2); ctx.fill();
@@ -1799,12 +1817,13 @@
       }
 
       ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px Noto Sans TC';
-      ctx.fillText('左舷 (P)', -hullW / 2 + 6, deckY - 6); ctx.fillText('右舷 (S)', hullW / 2 - 48, deckY - 6);
+      ctx.fillText('左舷 (P)', -deckW / 2 + 4, deckY - 6);
+      ctx.fillText('右舷 (S)', deckW / 2 - 46, deckY - 6);
       ctx.restore();
     }
 
     // =========================================================================
-    // 第三頁：圓形液艙（單艙）互動引擎（題目 <-> 船體橫傾 <-> 三色計算表）
+    // 第三頁：圓柱體船（◯ 整艘船外殼為圓柱體橫剖面，底部單一壓載艙）
     // =========================================================================
     const cirState = {
       disp: 10000, km: 8.2, kg: 7.4, D: 8.0, H: 5.0, dh: 3.4, d1: 1.025,
@@ -1914,7 +1933,7 @@
       document.getElementById('cirOutThetaDir').textContent = dirText;
 
       document.getElementById('cirProblemParseStatus').innerHTML =
-        `📌 <strong>題意解析：</strong>單一圓形艙（d = ${cirState.D.toFixed(1)} m），泵出 <span class="text-yellow-300 font-bold">${w.toFixed(2)} 噸</span>（剩餘 ${Math.round(cirState.fillPct * 100)}%），圓形慣性矩 <span class="mono text-emerald-300">i = ${i.toFixed(2)} m⁴</span>，橫傾角 <span class="mono text-sky-300">${thetaDeg.toFixed(2)}° (${dirText})</span>。`;
+        `📌 <strong>題意解析：</strong>圓柱體船（單艙 d = ${cirState.D.toFixed(1)} m），泵出 <span class="text-yellow-300 font-bold">${w.toFixed(2)} 噸</span>（剩餘 ${Math.round(cirState.fillPct * 100)}%），慣性矩 <span class="mono text-emerald-300">i = ${i.toFixed(2)} m⁴</span>，橫傾角 <span class="mono text-sky-300">${thetaDeg.toFixed(2)}° (${dirText})</span>。`;
 
       applyAlarmStyles('cirAlarmBadge', 'cirAlarmDot', 'cirAlarmText', null, null, alarmLevel);
     }
@@ -1950,45 +1969,83 @@
       for (let x = 0; x <= W; x += 12) ctx.lineTo(x, waterY + Math.sin(x * 0.025 + state.wavePhase) * 3);
       ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = 'rgba(14, 116, 144, 0.35)'; ctx.fill();
 
-      const cx = W * 0.5, cy = waterY - 8, rad = (cirState.visualAngleDeg * Math.PI) / 180;
-      ctx.save(); ctx.translate(cx, cy); ctx.rotate(rad);
+      // 整艘船體本身就是一個圓柱體橫剖面（◯）
+      const R = Math.min(H * 0.36, 86);
+      const cx = W * 0.5;
+      const cy = waterY - R * 0.12;
+      const rad = (cirState.visualAngleDeg * Math.PI) / 180;
 
-      const hullW = Math.min(W * 0.62, 340), hullH = Math.min(H * 0.56, 132);
-      const keelY = hullH * 0.44, deckY = -hullH * 0.56;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rad);
 
-      // 船體外殼
-      ctx.fillStyle = '#0f2936'; ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.rect(-hullW / 2, deckY, hullW, hullH); ctx.fill(); ctx.stroke();
+      // 圓形船殼主體
+      ctx.fillStyle = '#0f2936';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
-      // 單一大型中央直立圓筒液艙（寬度隨直徑 d 動態縮放）
-      const cylW = Math.min(hullW * 0.72, Math.max(48, cirState.D * 14));
-      const cylH = hullH * 0.72;
-      const cylTop = keelY - cylH - 4;
-      const fillH = cylH * cirState.fillPct;
+      // 圓形船殼內部的底部單一壓載水艙（下方 45% 區域，利用圓形裁切顯示圓弧水艙）
+      const tankTopY = R * 0.1;
+      const keelY = R;
 
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, R - 2, 0, Math.PI * 2);
+      ctx.clip();
+
+      const tankH = keelY - tankTopY;
+      const fillH = tankH * cirState.fillPct;
       if (fillH > 0.5) {
-        ctx.fillStyle = (cirState.fillPct > 0.01 && cirState.fillPct < 0.99) ? 'rgba(250, 204, 21, 0.46)' : 'rgba(56, 189, 248, 0.52)';
-        ctx.fillRect(-cylW / 2, cylTop + cylH - fillH, cylW, fillH);
+        const waterLevelY = keelY - fillH;
+        ctx.fillStyle = (cirState.fillPct > 0.01 && cirState.fillPct < 0.99) ? 'rgba(250, 204, 21, 0.48)' : 'rgba(56, 189, 248, 0.55)';
+        ctx.fillRect(-R, waterLevelY, R * 2, fillH + 4);
 
         if (cirState.layers.showFSM && cirState.fillPct > 0.01 && cirState.fillPct < 0.99) {
-          ctx.save(); ctx.translate(0, cylTop + cylH - fillH); ctx.rotate(-rad);
-          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.2; ctx.setLineDash([5, 3]);
-          ctx.beginPath(); ctx.moveTo(-cylW * 0.48, 0); ctx.lineTo(cylW * 0.48, 0); ctx.stroke();
+          const chordHalf = Math.sqrt(Math.max(0, R * R - waterLevelY * waterLevelY));
+          ctx.save();
+          ctx.translate(0, waterLevelY);
+          ctx.rotate(-rad);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2.2;
+          ctx.setLineDash([5, 3]);
+          ctx.beginPath();
+          ctx.moveTo(-chordHalf * 0.94, 0);
+          ctx.lineTo(chordHalf * 0.94, 0);
+          ctx.stroke();
           ctx.restore();
         }
       }
 
-      // 單一圓筒外框與頂部橢圓環
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.2;
-      ctx.strokeRect(-cylW / 2, cylTop, cylW, cylH);
+      // 單一壓載艙頂部隔板弦線
+      const topChordHalf = Math.sqrt(Math.max(0, R * R - tankTopY * tankTopY));
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.ellipse(0, cylTop, cylW / 2, 7, 0, 0, Math.PI * 2);
+      ctx.moveTo(-topChordHalf, tankTopY);
+      ctx.lineTo(topChordHalf, tankTopY);
       ctx.stroke();
 
-      const scaleY = hullH / 10, gY = keelY - cirState.kg * scaleY * 0.7;
+      ctx.restore(); // 結束圓形裁切
+
+      // 船體垂直中心參考線（随船體一起傾斜）
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(0, -R);
+      ctx.lineTo(0, R);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const scaleY = (R * 2) / 10;
+      const gY = keelY - cirState.kg * scaleY * 0.72;
       const gvY = gY - (cirState.calc.GG1 + cirState.calc.G1Gv) * scaleY * 3;
-      const gvX = (cirState.calc.effectiveSign || 0) * roundExcel(cirState.calc.G2Gv, 3) * hullW * 0.8;
-      const mY = keelY - cirState.km * scaleY * 0.7;
+      const gvX = (cirState.calc.effectiveSign || 0) * roundExcel(cirState.calc.G2Gv, 3) * (R * 2) * 0.8;
+      const mY = keelY - cirState.km * scaleY * 0.72;
 
       if (cirState.layers.showG) {
         ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, gY, 4, 0, Math.PI * 2); ctx.fill();
@@ -2002,7 +2059,8 @@
       }
 
       ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px Noto Sans TC';
-      ctx.fillText('左舷 (P)', -hullW / 2 + 6, deckY - 6); ctx.fillText('右舷 (S)', hullW / 2 - 48, deckY - 6);
+      ctx.fillText('左舷 (P)', -R - 46, -R * 0.45);
+      ctx.fillText('右舷 (S)', R + 6, -R * 0.45);
       ctx.restore();
     }
 
