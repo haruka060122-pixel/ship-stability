@@ -391,43 +391,43 @@
 
               <div class="space-y-2 text-xs sm:text-sm">
                 <div class="grid grid-cols-12 items-center gap-2">
-                  <label class="col-span-7 text-yellow-100/95">船舶排水量 <span class="mono font-bold text-yellow-300">W</span> (ton)</label>
+                  <label class="col-span-7 text-yellow-100">船舶排水量 <span class="mono font-bold text-yellow-300">W</span> (ton)</label>
                   <div class="col-span-5"><input id="inW" type="number" step="1" value="10000" class="excel-yellow-input" oninput="onExcelInput()" /></div>
                 </div>
                 <div class="grid grid-cols-12 items-center gap-2">
-                  <label class="col-span-7 text-yellow-100/95">龍骨至穩心 <span class="mono font-bold text-yellow-300">KM</span> (m)</label>
+                  <label class="col-span-7 text-yellow-100">龍骨至穩心 <span class="mono font-bold text-yellow-300">KM</span> (m)</label>
                   <div class="col-span-5"><input id="inKM" type="number" step="0.01" value="8.2" class="excel-yellow-input" oninput="onExcelInput()" /></div>
                 </div>
                 <div class="grid grid-cols-12 items-center gap-2">
-                  <label class="col-span-7 text-yellow-100/95">龍骨至重心 <span class="mono font-bold text-yellow-300">KG</span> (m)</label>
+                  <label class="col-span-7 text-yellow-100">龍骨至重心 <span class="mono font-bold text-yellow-300">KG</span> (m)</label>
                   <div class="col-span-5"><input id="inKG" type="number" step="0.01" value="7.4" class="excel-yellow-input" oninput="onExcelInput()" /></div>
                 </div>
                 <div class="grid grid-cols-12 items-center gap-2">
-                  <label class="col-span-7 text-yellow-100/95">被移動貨物重量 <span class="mono font-bold text-yellow-300">w</span> (ton)</label>
+                  <label class="col-span-7 text-yellow-100">被移動貨物重量 <span class="mono font-bold text-yellow-300">w</span> (ton)</label>
                   <div class="col-span-5"><input id="inw" type="number" step="0.01" value="88.56" class="excel-yellow-input" oninput="onExcelInput()" /></div>
                 </div>
                 <div class="grid grid-cols-12 items-center gap-2">
-                  <label class="col-span-7 text-yellow-100/95">垂直移動距離 <span class="mono font-bold text-yellow-300">dv</span> (m)</label>
+                  <label class="col-span-7 text-yellow-100">垂直移動距離 <span class="mono font-bold text-yellow-300">dv</span> (m)</label>
                   <div class="col-span-5"><input id="indv" type="number" step="0.01" value="6.5" class="excel-yellow-input" oninput="onExcelInput()" /></div>
                 </div>
                 <div class="grid grid-cols-12 items-center gap-2">
-                  <label class="col-span-7 text-yellow-100/95">水平移動距離 <span class="mono font-bold text-yellow-300">dh</span> (m)</label>
+                  <label class="col-span-7 text-yellow-100">水平移動距離 <span class="mono font-bold text-yellow-300">dh</span> (m)</label>
                   <div class="col-span-5"><input id="indh" type="number" step="0.01" value="4.5" class="excel-yellow-input" oninput="onExcelInput()" /></div>
                 </div>
                 <div class="grid grid-cols-12 items-center gap-2">
-                  <label class="col-span-7 text-yellow-100/95">自由液面長度 <span class="mono font-bold text-yellow-300">L</span> (m)</label>
+                  <label class="col-span-7 text-yellow-100">自由液面長度 <span class="mono font-bold text-yellow-300">L</span> (m)</label>
                   <div class="col-span-5"><input id="inL" type="number" step="0.1" value="16" class="excel-yellow-input" oninput="onExcelInput()" /></div>
                 </div>
                 <div class="grid grid-cols-12 items-center gap-2">
-                  <label class="col-span-7 text-yellow-100/95">自由液面寬度 <span class="mono font-bold text-yellow-300">B</span> (m)</label>
+                  <label class="col-span-7 text-yellow-100">自由液面寬度 <span class="mono font-bold text-yellow-300">B</span> (m)</label>
                   <div class="col-span-5"><input id="inB" type="number" step="0.1" value="9" class="excel-yellow-input" oninput="onExcelInput()" /></div>
                 </div>
                 <div class="grid grid-cols-12 items-center gap-2">
-                  <label class="col-span-7 text-yellow-100/95">液體密度 <span class="mono font-bold text-yellow-300">d1</span> (t/m³)</label>
+                  <label class="col-span-7 text-yellow-100">液體密度 <span class="mono font-bold text-yellow-300">d1</span> (t/m³)</label>
                   <div class="col-span-5"><input id="ind1" type="number" step="0.001" value="1.025" class="excel-yellow-input" oninput="onExcelInput()" /></div>
                 </div>
                 <div class="grid grid-cols-12 items-center gap-2">
-                  <label class="col-span-7 text-yellow-100/95">分隔數 <span class="mono font-bold text-yellow-300">n</span> (艙)</label>
+                  <label class="col-span-7 text-yellow-100">分隔數 <span class="mono font-bold text-yellow-300">n</span> (艙)</label>
                   <div class="col-span-5"><input id="inn" type="number" min="1" step="1" value="1" class="excel-yellow-input" oninput="onExcelInput()" /></div>
                 </div>
               </div>
@@ -1725,19 +1725,17 @@
       ctx.fill();
       ctx.stroke();
 
-      // 三角形船體內部中下層的左、右壓載艙
-      const tankTopY = relKeelY - hullH * 0.52;
-      const tankBotY = relKeelY - hullH * 0.24;
-      const topHalfW = (deckW / 2) * 0.52;
-      const botHalfW = (deckW / 2) * 0.24;
+      // 壓載艙直接從最底部龍骨尖端 (relKeelY) 往上延伸，船底不再空心
+      const tankTopY = relKeelY - hullH * 0.48;
+      const tankBotY = relKeelY;
+      const topHalfW = (deckW / 2) * 0.48;
       const count = triState.tanks.length || 2;
 
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(-topHalfW, tankTopY);
       ctx.lineTo(topHalfW, tankTopY);
-      ctx.lineTo(botHalfW, tankBotY);
-      ctx.lineTo(-botHalfW, tankBotY);
+      ctx.lineTo(0, tankBotY);
       ctx.closePath();
       ctx.clip();
 
@@ -1762,10 +1760,9 @@
       });
       ctx.restore();
 
-      // 壓載艙上下邊界線
+      // 壓載艙頂部邊界線
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(-topHalfW, tankTopY); ctx.lineTo(topHalfW, tankTopY); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-botHalfW, tankBotY); ctx.lineTo(botHalfW, tankBotY); ctx.stroke();
 
       const scaleY = hullH / triState.hullD;
       const gY = relKeelY - triState.kg * scaleY;
@@ -2015,9 +2012,9 @@
       ctx.fill();
       ctx.stroke();
 
-      // 圓柱體船殼內部的左、右壓載艙（位於下半部，並裁切於圓形船殼內）
+      // 壓載艙直接從圓柱體最底部 (R) 往上延伸，底部弓形不再空心
       const tankTopY = R * 0.15;
-      const tankBotY = R * 0.72;
+      const tankBotY = R;
       const count = cirState.tanks.length || 2;
 
       ctx.save();
@@ -2047,10 +2044,9 @@
         }
       });
 
-      // 壓載艙上下甲板線
+      // 壓載艙頂部甲板線
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.moveTo(-R, tankTopY); ctx.lineTo(R, tankTopY); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-R, tankBotY); ctx.lineTo(R, tankBotY); ctx.stroke();
       ctx.restore();
 
       const scaleY = (R * 2) / cirState.hullD;
