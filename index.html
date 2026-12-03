@@ -3,573 +3,1842 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>多船型壓載水與自由液面效應即時模擬器</title>
+  <title>船舶壓載水與自由液面效應即時模擬器（廂型／三角形／圓形）</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <style>
-    body { background-color: #08121e; color: #e2e8f0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    .card { background: rgba(15, 29, 46, 0.9); border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 14px; }
-    .tab-btn { transition: all 0.2s; }
-    .tab-btn.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; box-shadow: 0 0 12px rgba(2, 132, 199, 0.5); }
-    input[type="range"] { accent-color: #38bdf8; }
+    :root {
+      --bg-deep: #06141b;
+      --bg-panel: #0b222d;
+      --bg-card: #102d3b;
+      --accent-mint: #1ee396;
+      --accent-cyan: #38bdf8;
+      --accent-gold: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background: radial-gradient(circle at 20% 0%, #0d2b38 0%, #06141b 60%, #040d12 100%);
+      color: #e6f4f8;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* 頂部多船型切換導覽條 */
+    .hull-nav-bar {
+      background: rgba(4, 15, 21, 0.98);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .hull-tab-btn {
+      transition: all 0.2s ease;
+    }
+
+    .hull-tab-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(30, 227, 150, 0.2));
+      border-color: #38bdf8;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
+    }
+
+    /* 1. 頂部懸浮置頂視覺化船體區 */
+    .sticky-stage {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: linear-gradient(180deg, rgba(6, 20, 27, 0.98) 0%, rgba(9, 28, 37, 0.95) 100%);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.3);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    }
+
+    /* 固定高度 Canvas 容器，確保寬高永遠大於 0 */
+    .canvas-shell {
+      position: relative;
+      width: 100%;
+      height: 230px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #071923 0%, #0a2533 58%, #072f42 58.5%, #041b27 100%);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    @media (min-width: 768px) {
+      .canvas-shell {
+        height: 280px;
+      }
+    }
+
+    #shipCanvas, #triCanvas, #cirCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* 互動式底線題目輸入框 */
+    .blank-input {
+      display: inline-block;
+      background: rgba(250, 204, 21, 0.14);
+      border: none;
+      border-bottom: 2px solid #facc15;
+      color: #fef08a;
+      font-weight: 700;
+      text-align: center;
+      padding: 1px 6px;
+      margin: 0 2px;
+      border-radius: 5px 5px 0 0;
+      transition: all 0.18s ease;
+      font-family: 'JetBrains Mono', 'Noto Sans TC', sans-serif;
+    }
+
+    .blank-input:focus {
+      outline: none;
+      background: rgba(250, 204, 21, 0.28);
+      border-bottom-color: #1ee396;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(250, 204, 21, 0.25);
+    }
+
+    /* Excel 三色計算表樣式 */
+    .excel-yellow {
+      background: rgba(250, 204, 21, 0.13);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #fef08a;
+    }
+
+    .excel-yellow-input {
+      background: rgba(250, 204, 21, 0.22);
+      border: 1px solid rgba(250, 204, 21, 0.72);
+      color: #fffbeb;
+      font-weight: 700;
+      border-radius: 8px;
+      padding: 5px 9px;
+      width: 100%;
+      text-align: right;
+      font-family: 'JetBrains Mono', monospace;
+      transition: all 0.15s ease;
+    }
+
+    .excel-yellow-input:focus {
+      outline: none;
+      background: rgba(250, 204, 21, 0.35);
+      border-color: #fde047;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.22);
+    }
+
+    .excel-green {
+      background: rgba(30, 227, 150, 0.11);
+      border: 1px solid rgba(30, 227, 150, 0.35);
+    }
+
+    .excel-blue {
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+
+    /* 自訂水艙滑桿 */
+    input[type="range"].tank-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+    }
+
+    input[type="range"].tank-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #e0f2fe;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(56, 189, 248, 0.55);
+    }
+
+    input[type="range"].tank-slider.slack::-webkit-slider-thumb {
+      background: #facc15;
+      border-color: #fef9c3;
+      box-shadow: 0 2px 8px rgba(250, 204, 21, 0.65);
+    }
+
+    @keyframes pulseDanger {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+
+    .alarm-danger {
+      animation: pulseDanger 1.4s infinite;
+    }
   </style>
 </head>
-<body class="p-3 md:p-6 max-w-5xl mx-auto">
+<body>
 
-  <!-- 頂部標題與安全狀態列 -->
-  <header class="card p-4 mb-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-    <div class="flex items-center gap-3">
-      <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-400 text-xl font-bold">⚓</div>
-      <div>
-        <h1 class="text-lg md:text-xl font-bold text-white">多船型壓載水與自由液面效應模擬器</h1>
-        <p class="text-xs text-slate-400">支援矩形（廂型）、三角形、圓形液艙慣性矩 $i$ 公式切換與即時傾斜模擬</p>
+  <!-- 頂部三船型分頁切換導覽列 -->
+  <nav class="hull-nav-bar">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-xs font-bold text-sky-300/90">
+        <span>🧭 液艙幾何形狀切換：</span>
+      </div>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button type="button" id="tabBtnBox" onclick="switchHullPage('box')"
+          class="hull-tab-btn active px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border border-slate-700 bg-slate-900/80 text-slate-300">
+          🟦 廂型船（原版 i = LB³/12）
+        </button>
+        <button type="button" id="tabBtnTriangle" onclick="switchHullPage('triangle')"
+          class="hull-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border border-slate-700 bg-slate-900/80 text-slate-300">
+          🔺 三角形液艙（i = LB³/36）
+        </button>
+        <button type="button" id="tabBtnCircle" onclick="switchHullPage('circle')"
+          class="hull-tab-btn px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold border border-slate-700 bg-slate-900/80 text-slate-300">
+          ⭕ 圓形液艙（i = πd⁴/64）
+        </button>
       </div>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
-      <span id="statusBadge" class="px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-        ● 正常：未達 5°
-      </span>
-      <button onclick="resetAll()" class="px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-500">
-        ↺ 重設預設
-      </button>
-    </div>
-  </header>
+  </nav>
 
-  <!-- 船型 / 液艙形狀切換分頁 -->
-  <section class="grid grid-cols-3 gap-2 mb-4">
-    <button id="tab-box" onclick="setHullType('box')" class="tab-btn active card p-3 text-center border border-slate-700">
-      <div class="text-sm md:text-base font-bold">廂型船 (矩形)</div>
-      <div class="text-[11px] text-sky-300 font-mono mt-0.5">i = L·B³ / 12</div>
-    </button>
-    <button id="tab-tri" onclick="setHullType('tri')" class="tab-btn card p-3 text-center border border-slate-700">
-      <div class="text-sm md:text-base font-bold">三角船型 / 艙室</div>
-      <div class="text-[11px] text-amber-300 font-mono mt-0.5">i = L·B³ / 36</div>
-    </button>
-    <button id="tab-cir" onclick="setHullType('cir')" class="tab-btn card p-3 text-center border border-slate-700">
-      <div class="text-sm md:text-base font-bold">圓筒船型 / 圓艙</div>
-      <div class="text-[11px] text-purple-300 font-mono mt-0.5">i = π·d⁴ / 64</div>
-    </button>
-  </section>
-
-  <!-- 視覺化剖面圖與即時橫傾角 -->
-  <section class="card p-4 mb-4">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-      <div class="flex gap-2 text-xs">
-        <button id="toggleG" onclick="toggleLayer('G')" class="px-2.5 py-1 rounded bg-sky-600 text-white font-medium">✓ G/Gv 點</button>
-        <button id="toggleM" onclick="toggleLayer('M')" class="px-2.5 py-1 rounded bg-sky-600 text-white font-medium">✓ M 點</button>
-        <button id="toggleFS" onclick="toggleLayer('FS')" class="px-2.5 py-1 rounded bg-sky-600 text-white font-medium">✓ 自由液面線</button>
-      </div>
-      <div class="text-right">
-        <div class="text-[11px] text-slate-400">即時橫傾角 θ</div>
-        <div id="heelDisplay" class="text-xl md:text-2xl font-extrabold text-amber-400">正浮 0.00°</div>
-      </div>
-    </div>
-
-    <div class="relative w-full bg-[#050c14] rounded-xl border border-slate-800 overflow-hidden">
-      <canvas id="shipCanvas" class="w-full h-64 md:h-80 block"></canvas>
-    </div>
-
-    <!-- 公式即時顯示列 -->
-    <div id="formulaBanner" class="mt-3 p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/80 text-xs flex flex-col md:flex-row md:items-center md:justify-between gap-1">
-      <span class="text-slate-300">目前套用自由液面慣性矩公式：<strong id="formulaText" class="text-sky-400 font-mono">i = L × B³ / 12</strong></span>
-      <span id="inertiaValText" class="text-amber-300 font-mono">單艙慣性矩 i = 0.00 m⁴</span>
-    </div>
-  </section>
-
-  <!-- 主控制區：船舶與液艙參數 + 左右壓載艙控制 -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-    
-    <!-- 左側：基本尺度參數 -->
-    <section class="card p-4">
-      <h2 class="text-sm font-bold text-sky-300 mb-3 border-b border-slate-700 pb-2">1. 船舶與液艙幾何參數</h2>
-      <div class="grid grid-cols-2 gap-3 text-xs">
-        <div>
-          <label class="block text-slate-400 mb-1">船舶排水量 Δ (t)</label>
-          <input id="disp" type="number" value="10000" step="100" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">初始定傾高 GM₀ (m)</label>
-          <input id="gm0" type="number" value="1.20" step="0.05" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">初始重心高度 KG (m)</label>
-          <input id="kg0" type="number" value="6.50" step="0.1" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">液體密度 ρ (t/m³)</label>
-          <input id="rho" type="number" value="1.025" step="0.005" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
-        </div>
-
-        <!-- 矩形 & 三角形專用欄位 -->
-        <div id="dim-length-box">
-          <label class="block text-slate-400 mb-1">液艙長度 L (m)</label>
-          <input id="tankL" type="number" value="20" step="1" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
-        </div>
-        <div id="dim-width-box">
-          <label id="widthLabel" class="block text-slate-400 mb-1">單艙寬度 B (m)</label>
-          <input id="tankB" type="number" value="8" step="0.5" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
-        </div>
-
-        <!-- 圓形專用欄位 -->
-        <div id="dim-dia-box" class="hidden col-span-2">
-          <label class="block text-amber-300 mb-1">圓形液艙水線直徑 d (m)</label>
-          <input id="tankD" type="number" value="10" step="0.5" oninput="calculate()" class="w-full bg-slate-900 border border-amber-500/50 rounded px-2.5 py-1.5 text-white font-mono">
-        </div>
-
-        <div>
-          <label class="block text-slate-400 mb-1">艙中心距船中橫距 y (m)</label>
-          <input id="tankY" type="number" value="4.5" step="0.5" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
-        </div>
-        <div>
-          <label class="block text-slate-400 mb-1">單艙滿載水量 (t)</label>
-          <input id="tankMaxW" type="number" value="400" step="10" oninput="calculate()" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-white font-mono">
-        </div>
-      </div>
-    </section>
-
-    <!-- 右側：左右雙艙壓載水液位控制 -->
-    <section class="card p-4 flex flex-col justify-between">
-      <div>
-        <h2 class="text-sm font-bold text-sky-300 mb-3 border-b border-slate-700 pb-2">2. 壓載艙液位控制 (0% 或 100% 無自由液面)</h2>
-        
-        <!-- 左艙群 -->
-        <div class="space-y-3 mb-4">
-          <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-bold text-rose-400">左1 壓載艙 (Port 1)</span>
-              <span id="val-L1" class="font-mono text-white">100% (滿艙無自由液面)</span>
+  <!-- =====================================================================
+       頁面一：廂型船（100% 完整保留原版版面、功能與數值）
+       ===================================================================== -->
+  <div id="pageBox">
+    <!-- 1. 頂部懸浮置頂視覺化船體區 -->
+    <header class="sticky-stage">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+        <!-- 頂部標題與安全警報列 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 font-bold text-sm">⚓</span>
+            <div>
+              <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white leading-tight">
+                廂型船壓載水與自由液面效應即時模擬器
+              </h1>
+              <p class="text-[11px] text-sky-300/80">
+                完全同步《移動貨物對船舶重心影響計算表.xlsx》公式與進位邏輯
+              </p>
             </div>
-            <input id="slider-L1" type="range" min="0" max="100" value="100" oninput="calculate()" class="w-full">
           </div>
 
-          <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-bold text-rose-400">左2 壓載艙 (Port 2)</span>
-              <span id="val-L2" class="font-mono text-white">100% (滿艙無自由液面)</span>
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <!-- 三段式安全警報燈號 -->
+            <div id="alarmBadge" class="px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 bg-emerald-500/15 border-emerald-400/40 text-emerald-300">
+              <span id="alarmDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="alarmText">正常：未達5°</span>
             </div>
-            <input id="slider-L2" type="range" min="0" max="100" value="100" oninput="calculate()" class="w-full">
+
+            <!-- 警報音開關 -->
+            <button id="audioToggleBtn" type="button" onclick="toggleAudio()"
+              class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800/90 hover:bg-slate-700 border border-slate-600/60 text-slate-200 transition">
+              🔊 警報音：開
+            </button>
+
+            <!-- 預設重設按鈕 -->
+            <button type="button" onclick="resetToDefault()"
+              class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 transition">
+              ↺ 重設預設
+            </button>
           </div>
         </div>
 
-        <!-- 右艙群 -->
-        <div class="space-y-3">
-          <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-bold text-emerald-400">右1 壓載艙 (Stbd 1)</span>
-              <span id="val-R1" class="font-mono text-white">100% (滿艙無自由液面)</span>
-            </div>
-            <input id="slider-R1" type="range" min="0" max="100" value="100" oninput="calculate()" class="w-full">
+        <!-- 船體橫剖面即時視覺化 Canvas 畫布 -->
+        <div class="canvas-shell" id="canvasContainer">
+          <canvas id="shipCanvas"></canvas>
+
+          <!-- 左上角圖層切換按鈕 -->
+          <div class="absolute top-2 left-2 flex flex-wrap items-center gap-1.5 z-10">
+            <button type="button" id="btnLayerG" onclick="toggleLayer('showG')"
+              class="px-2 py-1 rounded-md text-[11px] font-bold bg-sky-500/30 border border-sky-400/60 text-sky-100 backdrop-blur-sm transition">
+              ✓ G/Gv點
+            </button>
+            <button type="button" id="btnLayerM" onclick="toggleLayer('showM')"
+              class="px-2 py-1 rounded-md text-[11px] font-bold bg-emerald-500/30 border border-emerald-400/60 text-emerald-100 backdrop-blur-sm transition">
+              ✓ M點
+            </button>
+            <button type="button" id="btnLayerFSM" onclick="toggleLayer('showFSM')"
+              class="px-2 py-1 rounded-md text-[11px] font-bold bg-amber-500/30 border border-amber-400/60 text-amber-100 backdrop-blur-sm transition">
+              ✓ 自由液面線
+            </button>
           </div>
 
-          <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800">
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-bold text-emerald-400">右2 壓載艙 (Stbd 2)</span>
-              <span id="val-R2" class="font-mono text-white">100% (滿艙無自由液面)</span>
+          <!-- 右上角即時橫傾方向儀表 -->
+          <div class="absolute top-2 right-2 pointer-events-none px-2.5 py-1 rounded-xl bg-slate-950/80 border border-sky-400/35 text-right backdrop-blur-sm">
+            <div class="text-[10px] text-slate-400 uppercase tracking-wider">即時橫傾角 θ</div>
+            <div id="hudHeelDirection" class="text-xs sm:text-sm font-extrabold text-amber-300 mono">
+              左傾 3.57° (Port)
             </div>
-            <input id="slider-R2" type="range" min="0" max="100" value="100" oninput="calculate()" class="w-full">
+          </div>
+        </div>
+
+        <!-- 4 個即時指標膠囊 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
+          <div class="rounded-xl px-3 py-1.5 bg-sky-950/75 border border-sky-400/35 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-sky-300/85">橫傾角 θ</div>
+              <div id="pillAngle" class="text-base sm:text-lg font-extrabold text-sky-200 mono">3.57°</div>
+            </div>
+            <span id="pillDirTag" class="text-[11px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">左傾</span>
+          </div>
+
+          <div class="rounded-xl px-3 py-1.5 bg-slate-900/80 border border-slate-700/70 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-400">剩餘排水量 (W−w)</div>
+              <div id="pillDisp" class="text-base sm:text-lg font-extrabold text-white mono">9911.44 <span class="text-xs font-normal text-slate-400">t</span></div>
+            </div>
+            <span id="pillWeightDiff" class="text-[11px] font-semibold text-amber-300 mono">−88.56t</span>
+          </div>
+
+          <div class="rounded-xl px-3 py-1.5 bg-emerald-950/60 border border-emerald-400/30 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-emerald-300/85">自由液面損失 G₁Gv</div>
+              <div id="pillFsmLoss" class="text-base sm:text-lg font-extrabold text-emerald-300 mono">0.101 <span class="text-xs font-normal text-emerald-400/70">m</span></div>
+            </div>
+            <span class="text-[10px] text-emerald-400/80 mono" id="pillFsmVal">FSM 996.3</span>
+          </div>
+
+          <div class="rounded-xl px-3 py-1.5 bg-amber-950/50 border border-amber-400/35 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-amber-200/85">有效新 GM</div>
+              <div id="pillNewGm" class="text-base sm:text-lg font-extrabold text-amber-300 mono">0.641 <span class="text-xs font-normal text-amber-300/70">m</span></div>
+            </div>
+            <span class="text-[10px] text-amber-200/80 mono" id="pillOrigGm">原 0.800m</span>
           </div>
         </div>
       </div>
+    </header>
 
-      <!-- 快捷出題/指定艙室抽水測試 -->
-      <div class="mt-4 pt-3 border-t border-slate-700 flex items-center gap-2 text-xs">
-        <span class="text-slate-400 shrink-0">指定單艙抽至半滿：</span>
-        <input id="targetTankInput" type="text" placeholder="輸入 左1 / 左2 / 右1 / 右2" class="w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-white">
-        <button onclick="applyTargetTank()" class="px-3 py-1 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded shrink-0">套用</button>
-      </div>
-    </section>
+    <!-- 主內容區 -->
+    <main class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-6 pb-16">
+
+      <!-- 2. 互動式底線題目欄 -->
+      <section class="rounded-2xl bg-[#0b222d]/95 border border-sky-400/25 p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold mono">SECTION 00</span>
+            <h2 class="text-base sm:text-lg font-bold text-white">互動式底線題目欄（點擊金色底線可直接修改數值與艙間）</h2>
+          </div>
+          <span class="text-xs text-sky-300/85">支援輸入「左2」、「2P」、「右1」、「3S」、「右舷艙間」等</span>
+        </div>
+
+        <!-- 題目敘述與可打字金色底線欄位 -->
+        <div class="rounded-xl bg-slate-950/70 border border-slate-700/75 p-4 sm:p-5 text-sm sm:text-base leading-loose text-slate-100">
+          某船在有壓載水情況下，原本均裝滿
+          <input id="qLiquidName" type="text" value="海水" class="blank-input w-16" oninput="syncFromProblem('liquid')" />
+          （比重
+          <input id="qDensity" type="number" step="0.001" value="1.025" class="blank-input w-20" oninput="syncFromProblem('density')" />
+          ），排水量
+          <input id="qDisp" type="number" step="10" value="10000" class="blank-input w-24" oninput="syncFromProblem('disp')" />
+          噸，KM =
+          <input id="qKm" type="number" step="0.1" value="8.2" class="blank-input w-16" oninput="syncFromProblem('km')" />
+          公尺，KG =
+          <input id="qKg" type="number" step="0.1" value="7.4" class="blank-input w-16" oninput="syncFromProblem('kg')" />
+          公尺。其壓載水艙長
+          <input id="qLength" type="number" step="0.5" value="16" class="blank-input w-16" oninput="syncFromProblem('length')" />
+          公尺、寬
+          <input id="qBreadth" type="number" step="0.5" value="18" class="blank-input w-16" oninput="syncFromProblem('breadth')" />
+          公尺、深
+          <input id="qDepth" type="number" step="0.1" value="1.2" class="blank-input w-16" oninput="syncFromProblem('depth')" />
+          公尺，有
+          <input id="qBulkheads" type="number" min="0" max="5" step="1" value="1" class="blank-input w-12" oninput="syncFromProblem('bulkheads')" />
+          道縱向水密艙壁將其分隔為完全相等的
+          <input id="qTankCount" type="number" min="1" max="6" step="1" value="2" class="blank-input w-12" oninput="syncFromProblem('tankCount')" />
+          個艙間。若將
+          <input id="qTargetTank" type="text" value="右舷艙間" class="blank-input w-28" oninput="syncFromProblem('targetTank')" />
+          的水量泵出
+          <input id="qFraction" type="text" value="一半" class="blank-input w-24" oninput="syncFromProblem('fraction')" />
+          ，試求船舶橫傾角度。
+        </div>
+
+        <!-- 📌 題意解析即時狀態列 -->
+        <div class="mt-3 rounded-xl bg-amber-500/10 border border-amber-400/35 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+          <div id="problemParseStatus" class="text-amber-200 font-medium">
+            📌 <strong>題意解析：</strong>鎖定 <span class="text-yellow-300 font-bold">右舷艙間 (1S)</span>，泵出 <span class="text-yellow-300 font-bold">88.56 噸</span>（剩餘 50%），水平力臂 <span class="mono text-sky-300">dh = 4.50 m</span>，垂直力臂 <span class="mono text-sky-300">dv = 6.50 m</span>（其餘艙間維持 100% 滿載）。
+          </div>
+        </div>
+
+        <!-- 快速測試按鈕 -->
+        <div class="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-slate-400">快速切換範例：</span>
+          <button type="button" onclick="applyPreset('excelDefault')"
+            class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold transition">
+            📋 Excel 原題（2艙・右舷泵出一半 → 3.57°）
+          </button>
+          <button type="button" onclick="applyPreset('port2of4')"
+            class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 font-semibold transition">
+            🚢 4艙配置・指定「左2」泵出一半
+          </button>
+          <button type="button" onclick="applyPreset('singleSlack')"
+            class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-semibold transition">
+            🌊 無縱向艙壁（單一全寬艙自由液面）
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. 100% 同步《移動貨物對船舶重心影響計算表.xlsx》三色計算表 -->
+      <section class="rounded-2xl bg-[#0b222d]/95 border border-sky-400/25 p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold mono">SECTION 01</span>
+              <h2 class="text-base sm:text-lg font-bold text-white">移動貨物對船舶重心影響計算表（Excel 三色公式完全同步）</h2>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+              黃色欄位可直接修改變動值；綠色欄位依 Excel 公式自動計算；藍色欄位嚴格採用 <code class="text-sky-300">ROUND(G₂Gv, 3) / ROUND(新 GM, 3)</code> 求得最終橫傾角。
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+          <!-- 一、輸入變動值（黃色底） -->
+          <div class="lg:col-span-5 rounded-xl excel-yellow p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-yellow-400/30">
+                <h3 class="text-sm font-extrabold text-yellow-300 tracking-wide">一、輸入變動值（黃色底）</h3>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-200">可直接編輯</span>
+              </div>
+
+              <div class="space-y-2 text-xs sm:text-sm">
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <label class="col-span-7 text-yellow-100/95">船舶排水量 <span class="mono font-bold text-yellow-300">W</span> (ton)</label>
+                  <div class="col-span-5">
+                    <input id="inW" type="number" step="1" value="10000" class="excel-yellow-input" oninput="onExcelInput()" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <label class="col-span-7 text-yellow-100/95">龍骨至穩心 <span class="mono font-bold text-yellow-300">KM</span> (m)</label>
+                  <div class="col-span-5">
+                    <input id="inKM" type="number" step="0.01" value="8.2" class="excel-yellow-input" oninput="onExcelInput()" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <label class="col-span-7 text-yellow-100/95">龍骨至重心 <span class="mono font-bold text-yellow-300">KG</span> (m)</label>
+                  <div class="col-span-5">
+                    <input id="inKG" type="number" step="0.01" value="7.4" class="excel-yellow-input" oninput="onExcelInput()" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <label class="col-span-7 text-yellow-100/95">被移動貨物重量 <span class="mono font-bold text-yellow-300">w</span> (ton)</label>
+                  <div class="col-span-5">
+                    <input id="inw" type="number" step="0.01" value="88.56" class="excel-yellow-input" oninput="onExcelInput()" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <label class="col-span-7 text-yellow-100/95">垂直移動距離 <span class="mono font-bold text-yellow-300">dv</span> (m)</label>
+                  <div class="col-span-5">
+                    <input id="indv" type="number" step="0.01" value="6.5" class="excel-yellow-input" oninput="onExcelInput()" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <label class="col-span-7 text-yellow-100/95">水平移動距離 <span class="mono font-bold text-yellow-300">dh</span> (m)</label>
+                  <div class="col-span-5">
+                    <input id="indh" type="number" step="0.01" value="4.5" class="excel-yellow-input" oninput="onExcelInput()" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <label class="col-span-7 text-yellow-100/95">自由液面長度 <span class="mono font-bold text-yellow-300">L</span> (m)</label>
+                  <div class="col-span-5">
+                    <input id="inL" type="number" step="0.1" value="16" class="excel-yellow-input" oninput="onExcelInput()" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <label class="col-span-7 text-yellow-100/95">自由液面寬度 <span class="mono font-bold text-yellow-300">B</span> (m)</label>
+                  <div class="col-span-5">
+                    <input id="inB" type="number" step="0.1" value="9" class="excel-yellow-input" oninput="onExcelInput()" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <label class="col-span-7 text-yellow-100/95">液體密度 <span class="mono font-bold text-yellow-300">d1</span> (t/m³)</label>
+                  <div class="col-span-5">
+                    <input id="ind1" type="number" step="0.001" value="1.025" class="excel-yellow-input" oninput="onExcelInput()" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-12 items-center gap-2">
+                  <label class="col-span-7 text-yellow-100/95">分隔數 <span class="mono font-bold text-yellow-300">n</span> (艙)</label>
+                  <div class="col-span-5">
+                    <input id="inn" type="number" min="1" step="1" value="1" class="excel-yellow-input" oninput="onExcelInput()" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 pt-2 border-t border-yellow-400/25 text-[11px] text-yellow-200/80">
+              ※ 公式基準：<span class="mono">dv = |KG − kg_water|</span>（題目預設 <span class="mono">6.5m</span>），<span class="mono">dh = |tcg|</span>。
+            </div>
+          </div>
+
+          <!-- 二、自動計算（綠色底） -->
+          <div class="lg:col-span-4 rounded-xl excel-green p-4 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between pb-2.5 mb-3 border-b border-emerald-400/30">
+                <h3 class="text-sm font-extrabold text-emerald-300 tracking-wide">二、自動計算（綠色底）</h3>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-200">即時運算</span>
+              </div>
+
+              <div class="space-y-2 text-xs">
+                <div class="p-2 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+                  <div class="flex justify-between items-baseline">
+                    <span class="font-bold text-emerald-200">原 GM</span>
+                    <span id="outOrigGM" class="text-sm font-extrabold text-white mono">0.800 m</span>
+                  </div>
+                  <div class="text-[11px] text-emerald-300/75 mono mt-0.5">= KM − KG</div>
+                </div>
+
+                <div class="p-2 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+                  <div class="flex justify-between items-baseline">
+                    <span class="font-bold text-emerald-200">G 垂直移動量 GG₁</span>
+                    <span id="outGG1" class="text-sm font-extrabold text-white mono">0.058 m</span>
+                  </div>
+                  <div class="flex justify-between text-[11px] text-emerald-300/75 mono mt-0.5">
+                    <span>= (w × dv) / (W − w)</span>
+                    <span id="rawGG1" class="text-slate-400">(0.05808)</span>
+                  </div>
+                </div>
+
+                <div class="p-2 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+                  <div class="flex justify-between items-baseline">
+                    <span class="font-bold text-emerald-200">G 水平移動量 G₂Gv</span>
+                    <span id="outG2Gv" class="text-sm font-extrabold text-white mono">0.040 m</span>
+                  </div>
+                  <div class="flex justify-between text-[11px] text-emerald-300/75 mono mt-0.5">
+                    <span>= (w × dh) / (W − w)</span>
+                    <span id="rawG2Gv" class="text-slate-400">(0.04021)</span>
+                  </div>
+                </div>
+
+                <div class="p-2 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+                  <div class="flex justify-between items-baseline">
+                    <span class="font-bold text-emerald-200">自由液面慣性矩 i</span>
+                    <span id="outI" class="text-sm font-extrabold text-white mono">972.00 m⁴</span>
+                  </div>
+                  <div class="text-[11px] text-emerald-300/75 mono mt-0.5">= (L × B³) / 12</div>
+                </div>
+
+                <div class="p-2 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+                  <div class="flex justify-between items-baseline">
+                    <span class="font-bold text-emerald-200">自由液面力矩 FSM</span>
+                    <span id="outFSM" class="text-sm font-extrabold text-white mono">996.30 t·m</span>
+                  </div>
+                  <div class="text-[11px] text-emerald-300/75 mono mt-0.5">= i × d1</div>
+                </div>
+
+                <div class="p-2 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+                  <div class="flex justify-between items-baseline">
+                    <span class="font-bold text-emerald-200">GM 減少值 G₁Gv</span>
+                    <span id="outG1Gv" class="text-sm font-extrabold text-white mono">0.101 m</span>
+                  </div>
+                  <div class="flex justify-between text-[11px] text-emerald-300/75 mono mt-0.5">
+                    <span>= (FSM / (W − w)) × (1 / n²)</span>
+                    <span id="rawG1Gv" class="text-slate-400">(0.10052)</span>
+                  </div>
+                </div>
+
+                <div class="p-2.5 rounded-lg bg-emerald-950/85 border border-emerald-400/50">
+                  <div class="flex justify-between items-baseline">
+                    <span class="font-extrabold text-emerald-200">新 GM</span>
+                    <span id="outNewGM" class="text-base font-extrabold text-emerald-300 mono">0.641 m</span>
+                  </div>
+                  <div class="flex justify-between text-[11px] text-emerald-300/80 mono mt-0.5">
+                    <span>= 原 GM − GG₁ − G₁Gv</span>
+                    <span id="rawNewGM" class="text-slate-400">(0.64140)</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 三、最終答案（藍色底） -->
+          <div class="lg:col-span-3 rounded-xl excel-blue p-4 flex flex-col justify-between">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between pb-2.5 border-b border-sky-400/30">
+                <h3 class="text-sm font-extrabold text-sky-300 tracking-wide">三、最終答案（藍色底）</h3>
+                <span class="text-[11px] px-2 py-0.5 rounded bg-sky-400/20 text-sky-200">Excel 進位</span>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-950/70 border border-sky-400/35">
+                <div class="text-xs text-sky-300 font-semibold">橫傾角正切值 tan θ</div>
+                <div id="outTanTheta" class="text-xl font-extrabold text-white mono mt-1">0.06240</div>
+                <div class="text-[11px] text-sky-300/85 mono mt-1 leading-relaxed">
+                  = ROUND(G₂Gv, 3) / ROUND(新 GM, 3)<br />
+                  <span id="outTanFormulaDetail" class="text-amber-300">= 0.040 / 0.641</span>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl bg-gradient-to-br from-sky-950/90 to-slate-950/90 border-2 border-sky-400/60 shadow-lg">
+                <div class="text-xs text-sky-200 font-bold">船舶橫傾角 θ</div>
+                <div class="flex items-baseline gap-2 mt-1">
+                  <span id="outThetaDeg" class="text-3xl font-black text-sky-300 mono">3.57°</span>
+                  <span id="outThetaDir" class="text-sm font-extrabold px-2 py-0.5 rounded bg-amber-400/20 text-amber-300">左傾</span>
+                </div>
+                <div class="text-[11px] text-slate-300 mono mt-2">
+                  = DEGREES(ATAN(tan θ))
+                </div>
+                <div id="outUnroundedNote" class="text-[11px] text-slate-400 mt-1">
+                  未進位參考值：3.59°
+                </div>
+              </div>
+
+              <div id="excelAlarmBox" class="p-3.5 rounded-xl bg-emerald-950/70 border border-emerald-400/45">
+                <div class="text-[11px] text-slate-300 font-semibold mb-1">安全警報判定</div>
+                <div id="excelAlarmStatus" class="text-sm font-extrabold text-emerald-300">
+                  正常：未達5°
+                </div>
+                <div class="text-[10px] text-slate-400 mt-1 leading-relaxed">
+                  • &gt; 15°：紅色警報（超過15°）<br />
+                  • 5° ~ 15°：黃色警報（5°至15°）<br />
+                  • &lt; 5°：正常（未達5°）
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-sky-400/25 text-[11px] text-sky-200/85">
+              <strong>橫傾方向判讀：</strong><br />
+              <span id="heelLogicExplain">右舷艙間泵出壓載水，右側變輕，船體向左舷傾斜（左傾）。</span>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- 4. 各壓載水艙即時滑桿微調與一鍵按鈕 -->
+      <section class="rounded-2xl bg-[#0b222d]/95 border border-sky-400/25 p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md bg-sky-400/20 border border-sky-400/40 text-sky-300 text-xs font-bold mono">SECTION 02</span>
+              <h2 class="text-base sm:text-lg font-bold text-white">各壓載水艙即時拉桿與一鍵比例控制</h2>
+            </div>
+            <p class="text-xs text-slate-400 mt-1">
+              手動拖動任一水艙滑桿或點擊一鍵比例按鈕，上方船體傾斜角度與 Excel 三色計算表將同步即時更新。
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="text-slate-400">分艙模式：</span>
+            <button type="button" onclick="setCompartmentCount(1)" id="btnComp1" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200">1 艙</button>
+            <button type="button" onclick="setCompartmentCount(2)" id="btnComp2" class="px-2.5 py-1 rounded-lg bg-sky-500/30 border border-sky-400 text-sky-200 font-bold">2 艙</button>
+            <button type="button" onclick="setCompartmentCount(4)" id="btnComp4" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200">4 艙 (左2/左1/右1/右2)</button>
+            <button type="button" onclick="setCompartmentCount(6)" id="btnComp6" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200">6 艙</button>
+          </div>
+        </div>
+
+        <div id="tanksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </section>
+
+    </main>
   </div>
 
-  <!-- 計算明細總表 -->
-  <section class="card p-4">
-    <h2 class="text-sm font-bold text-sky-300 mb-3">3. 穩度與自由液面計算結果明細</h2>
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
-      <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
-        <div class="text-[11px] text-slate-400">存在自由液面艙數</div>
-        <div id="res-fsCount" class="text-lg font-bold text-white mt-1">0 艙</div>
+  <!-- =====================================================================
+       頁面二：三角形液艙（i = L × B³ / 36）
+       ===================================================================== -->
+  <div id="pageTriangle" class="hidden">
+    <header class="sticky-stage">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-bold text-sm">🔺</span>
+            <div>
+              <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white leading-tight">
+                三角形液艙自由液面效應模擬器（i = L × B³ / 36）
+              </h1>
+              <p class="text-[11px] text-emerald-300/85">
+                自由液面慣性矩公式：i = (L × B³) / 36 ｜ 隨液位深度自動計算水面寬度 B
+              </p>
+            </div>
+          </div>
+          <div class="px-2.5 py-1 rounded-full text-xs font-bold border bg-emerald-500/15 border-emerald-400/40 text-emerald-300 mono">
+            i = LB³ / 36
+          </div>
+        </div>
+
+        <div class="canvas-shell">
+          <canvas id="triCanvas"></canvas>
+          <div class="absolute top-2 right-2 pointer-events-none px-2.5 py-1 rounded-xl bg-slate-950/80 border border-emerald-400/35 text-right backdrop-blur-sm">
+            <div class="text-[10px] text-slate-400 uppercase tracking-wider">三角形自由液面損失</div>
+            <div id="triHudLoss" class="text-xs sm:text-sm font-extrabold text-emerald-300 mono">G₁Gv = 0.034 m</div>
+          </div>
+        </div>
       </div>
-      <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
-        <div class="text-[11px] text-slate-400">自由液面修正量 GGv</div>
-        <div id="res-ggv" class="text-lg font-bold text-amber-400 mt-1">0.000 m</div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-6 pb-16">
+      <section class="rounded-2xl bg-[#0b222d]/95 border border-emerald-400/25 p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold mono">TRIANGLE TANK</span>
+            <h2 class="text-base sm:text-lg font-bold text-white">三角形液艙自由液面計算表（倒三角形尖底艙）</h2>
+          </div>
+          <span class="text-xs text-emerald-300">當液位變化時，水面寬度 B 會隨三角斜邊等比例縮放</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- 輸入參數 -->
+          <div class="lg:col-span-5 rounded-xl excel-yellow p-4 space-y-2.5 text-xs sm:text-sm">
+            <h3 class="text-sm font-extrabold text-yellow-300 pb-2 border-b border-yellow-400/30">一、三角形艙幾何與船舶參數</h3>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">船舶排水量 <span class="mono font-bold text-yellow-300">W</span> (ton)</label>
+              <div class="col-span-5"><input id="triW" type="number" step="10" value="10000" class="excel-yellow-input" oninput="updateTriangleCalc()" /></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">原始穩心高度 <span class="mono font-bold text-yellow-300">GM₀</span> (m)</label>
+              <div class="col-span-5"><input id="triGM0" type="number" step="0.01" value="0.80" class="excel-yellow-input" oninput="updateTriangleCalc()" /></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">液艙長度 <span class="mono font-bold text-yellow-300">L</span> (m)</label>
+              <div class="col-span-5"><input id="triL" type="number" step="0.5" value="16" class="excel-yellow-input" oninput="updateTriangleCalc()" /></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">艙頂最大寬度 <span class="mono font-bold text-yellow-300">B_max</span> (m)</label>
+              <div class="col-span-5"><input id="triBmax" type="number" step="0.5" value="12" class="excel-yellow-input" oninput="updateTriangleCalc()" /></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">艙深 <span class="mono font-bold text-yellow-300">H</span> (m)</label>
+              <div class="col-span-5"><input id="triH" type="number" step="0.1" value="4.0" class="excel-yellow-input" oninput="updateTriangleCalc()" /></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">液體比重 <span class="mono font-bold text-yellow-300">d1</span> (t/m³)</label>
+              <div class="col-span-5"><input id="triD1" type="number" step="0.001" value="1.025" class="excel-yellow-input" oninput="updateTriangleCalc()" /></div>
+            </div>
+            <div class="pt-2">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-yellow-200 font-bold">液位深度比例 (h / H)</span>
+                <span id="triFillLabel" class="mono font-bold text-yellow-300">50% (h = 2.00 m)</span>
+              </div>
+              <input id="triFillSlider" type="range" min="5" max="95" value="50" class="tank-slider slack" oninput="updateTriangleCalc()" />
+            </div>
+          </div>
+
+          <!-- 自動計算 -->
+          <div class="lg:col-span-4 rounded-xl excel-green p-4 space-y-2 text-xs">
+            <h3 class="text-sm font-extrabold text-emerald-300 pb-2 border-b border-emerald-400/30">二、三角形自由液面運算</h3>
+            <div class="p-2.5 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+              <div class="flex justify-between"><span class="font-bold text-emerald-200">目前水面寬度 B</span><span id="triOutB" class="text-sm font-extrabold text-white mono">6.00 m</span></div>
+              <div class="text-[11px] text-emerald-300/75 mono mt-0.5">= B_max × (h / H)</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+              <div class="flex justify-between"><span class="font-bold text-emerald-200">自由液面慣性矩 i</span><span id="triOutI" class="text-sm font-extrabold text-white mono">96.00 m⁴</span></div>
+              <div class="text-[11px] text-emerald-300/75 mono mt-0.5">= (L × B³) / 36</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+              <div class="flex justify-between"><span class="font-bold text-emerald-200">自由液面力矩 FSM</span><span id="triOutFSM" class="text-sm font-extrabold text-white mono">98.40 t·m</span></div>
+              <div class="text-[11px] text-emerald-300/75 mono mt-0.5">= i × d1</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+              <div class="flex justify-between"><span class="font-bold text-emerald-200">艙內液體重量 w</span><span id="triOutW" class="text-sm font-extrabold text-white mono">98.40 t</span></div>
+              <div class="text-[11px] text-emerald-300/75 mono mt-0.5">= (0.5 × B × h × L) × d1</div>
+            </div>
+          </div>
+
+          <!-- 最終結果 -->
+          <div class="lg:col-span-3 rounded-xl excel-blue p-4 flex flex-col justify-between">
+            <div class="space-y-3">
+              <h3 class="text-sm font-extrabold text-sky-300 pb-2 border-b border-sky-400/30">三、穩度損失結果</h3>
+              <div class="p-3 rounded-xl bg-slate-950/70 border border-sky-400/35">
+                <div class="text-xs text-sky-300 font-semibold">GM 減少值 (GGv)</div>
+                <div id="triOutGGv" class="text-2xl font-black text-sky-300 mono mt-1">0.010 m</div>
+                <div class="text-[11px] text-slate-400 mono mt-1">= FSM / W</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-950/70 border border-emerald-400/35">
+                <div class="text-xs text-emerald-300 font-semibold">修正後有效 GM</div>
+                <div id="triOutNewGM" class="text-2xl font-black text-emerald-300 mono mt-1">0.790 m</div>
+                <div class="text-[11px] text-slate-400 mono mt-1">= GM₀ − GGv</div>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-sky-400/25 text-[11px] text-sky-200/85">
+              <strong>幾何特性提示：</strong><br />
+              三角形液艙分母為 <span class="mono text-amber-300">36</span>（為矩形分母 12 的 3 倍），且低液位時水面寬度 <span class="mono">B</span> 急劇縮小，自由液面效應顯著降低。
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div><!-- =====================================================================
+       頁面三：圓形液艙（i = π × d⁴ / 64）
+       ===================================================================== -->
+  <div id="pageCircle" class="hidden">
+    <header class="sticky-stage">
+      <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-bold text-sm">⭕</span>
+            <div>
+              <h1 class="text-sm sm:text-base font-extrabold tracking-wide text-white leading-tight">
+                圓形液艙自由液面效應模擬器（i = π × d⁴ / 64）
+              </h1>
+              <p class="text-[11px] text-amber-300/85">
+                圓柱形立艙／圓形自由液面慣性矩公式：i = (π × d⁴) / 64
+              </p>
+            </div>
+          </div>
+          <div class="px-2.5 py-1 rounded-full text-xs font-bold border bg-amber-500/15 border-amber-400/40 text-amber-300 mono">
+            i = πd⁴ / 64
+          </div>
+        </div>
+
+        <div class="canvas-shell">
+          <canvas id="cirCanvas"></canvas>
+          <div class="absolute top-2 right-2 pointer-events-none px-2.5 py-1 rounded-xl bg-slate-950/80 border border-amber-400/35 text-right backdrop-blur-sm">
+            <div class="text-[10px] text-slate-400 uppercase tracking-wider">圓形自由液面損失</div>
+            <div id="cirHudLoss" class="text-xs sm:text-sm font-extrabold text-amber-300 mono">GGv = 0.021 m</div>
+          </div>
+        </div>
       </div>
-      <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
-        <div class="text-[11px] text-slate-400">修正後定傾高 新GM</div>
-        <div id="res-newGM" class="text-lg font-bold text-sky-400 mt-1">1.200 m</div>
-      </div>
-      <div class="bg-slate-900/80 p-3 rounded-xl border border-slate-800">
-        <div class="text-[11px] text-slate-400">橫傾力矩 (左舷為正)</div>
-        <div id="res-moment" class="text-lg font-bold text-emerald-400 mt-1">0.0 t·m</div>
-      </div>
-    </div>
-  </section>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-3 sm:px-6 py-5 space-y-6 pb-16">
+      <section class="rounded-2xl bg-[#0b222d]/95 border border-amber-400/25 p-4 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold mono">CIRCULAR TANK</span>
+            <h2 class="text-base sm:text-lg font-bold text-white">圓形液艙自由液面計算表（圓形截面／立式圓筒艙）</h2>
+          </div>
+          <span class="text-xs text-amber-300">直徑 d 的四次方對慣性矩 i 影響極為顯著</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <!-- 輸入參數 -->
+          <div class="lg:col-span-5 rounded-xl excel-yellow p-4 space-y-2.5 text-xs sm:text-sm">
+            <h3 class="text-sm font-extrabold text-yellow-300 pb-2 border-b border-yellow-400/30">一、圓形艙幾何與船舶參數</h3>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">船舶排水量 <span class="mono font-bold text-yellow-300">W</span> (ton)</label>
+              <div class="col-span-5"><input id="cirW" type="number" step="10" value="10000" class="excel-yellow-input" oninput="updateCircleCalc()" /></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">原始穩心高度 <span class="mono font-bold text-yellow-300">GM₀</span> (m)</label>
+              <div class="col-span-5"><input id="cirGM0" type="number" step="0.01" value="0.80" class="excel-yellow-input" oninput="updateCircleCalc()" /></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">圓形液面直徑 <span class="mono font-bold text-yellow-300">d</span> (m)</label>
+              <div class="col-span-5"><input id="cirD" type="number" step="0.2" value="8.0" class="excel-yellow-input" oninput="updateCircleCalc()" /></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">圓艙總高度 <span class="mono font-bold text-yellow-300">H</span> (m)</label>
+              <div class="col-span-5"><input id="cirH" type="number" step="0.2" value="6.0" class="excel-yellow-input" oninput="updateCircleCalc()" /></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">液體比重 <span class="mono font-bold text-yellow-300">d1</span> (t/m³)</label>
+              <div class="col-span-5"><input id="cirD1" type="number" step="0.001" value="1.025" class="excel-yellow-input" oninput="updateCircleCalc()" /></div>
+            </div>
+            <div class="grid grid-cols-12 items-center gap-2">
+              <label class="col-span-7 text-yellow-100">相同圓艙數量 <span class="mono font-bold text-yellow-300">N</span> (座)</label>
+              <div class="col-span-5"><input id="cirCount" type="number" min="1" step="1" value="1" class="excel-yellow-input" oninput="updateCircleCalc()" /></div>
+            </div>
+            <div class="pt-2">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-yellow-200 font-bold">液位裝載比例</span>
+                <span id="cirFillLabel" class="mono font-bold text-yellow-300">50% (h = 3.00 m)</span>
+              </div>
+              <input id="cirFillSlider" type="range" min="5" max="95" value="50" class="tank-slider slack" oninput="updateCircleCalc()" />
+            </div>
+          </div>
+
+          <!-- 自動計算 -->
+          <div class="lg:col-span-4 rounded-xl excel-green p-4 space-y-2 text-xs">
+            <h3 class="text-sm font-extrabold text-emerald-300 pb-2 border-b border-emerald-400/30">二、圓形自由液面運算</h3>
+            <div class="p-2.5 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+              <div class="flex justify-between"><span class="font-bold text-emerald-200">單艙慣性矩 i</span><span id="cirOutI" class="text-sm font-extrabold text-white mono">201.06 m⁴</span></div>
+              <div class="text-[11px] text-emerald-300/75 mono mt-0.5">= (π × d⁴) / 64</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+              <div class="flex justify-between"><span class="font-bold text-emerald-200">總自由液面力矩 FSM</span><span id="cirOutFSM" class="text-sm font-extrabold text-white mono">206.09 t·m</span></div>
+              <div class="text-[11px] text-emerald-300/75 mono mt-0.5">= i × d1 × N</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+              <div class="flex justify-between"><span class="font-bold text-emerald-200">液面面積 A</span><span id="cirOutArea" class="text-sm font-extrabold text-white mono">50.27 m²</span></div>
+              <div class="text-[11px] text-emerald-300/75 mono mt-0.5">= π × (d / 2)²</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-950/60 border border-emerald-500/20">
+              <div class="flex justify-between"><span class="font-bold text-emerald-200">總液體重量 w</span><span id="cirOutW" class="text-sm font-extrabold text-white mono">154.57 t</span></div>
+              <div class="text-[11px] text-emerald-300/75 mono mt-0.5">= A × h × d1 × N</div>
+            </div>
+          </div>
+
+          <!-- 最終結果 -->
+          <div class="lg:col-span-3 rounded-xl excel-blue p-4 flex flex-col justify-between">
+            <div class="space-y-3">
+              <h3 class="text-sm font-extrabold text-sky-300 pb-2 border-b border-sky-400/30">三、穩度損失結果</h3>
+              <div class="p-3 rounded-xl bg-slate-950/70 border border-sky-400/35">
+                <div class="text-xs text-sky-300 font-semibold">GM 減少值 (GGv)</div>
+                <div id="cirOutGGv" class="text-2xl font-black text-amber-300 mono mt-1">0.021 m</div>
+                <div class="text-[11px] text-slate-400 mono mt-1">= FSM / W</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-950/70 border border-emerald-400/35">
+                <div class="text-xs text-emerald-300 font-semibold">修正後有效 GM</div>
+                <div id="cirOutNewGM" class="text-2xl font-black text-emerald-300 mono mt-1">0.779 m</div>
+                <div class="text-[11px] text-slate-400 mono mt-1">= GM₀ − GGv</div>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-sky-400/25 text-[11px] text-sky-200/85">
+              <strong>幾何特性提示：</strong><br />
+              圓形自由液面慣性矩與直徑 <span class="mono text-amber-300">d⁴</span> 成正比，若直徑加倍，自由液面損失會暴增為原來的 <span class="mono text-amber-300">16 倍</span>。
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <script>
-    let currentHull = 'box'; // 'box' | 'tri' | 'cir'
-    let layers = { G: true, M: true, FS: true };
-    let lastCalc = {};
+    // =========================================================================
+    // 多分頁切換邏輯
+    // =========================================================================
+    let activeHullPage = 'box';
 
-    function setHullType(type) {
-      currentHull = type;
-      ['box', 'tri', 'cir'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('active', t === type);
+    function switchHullPage(page) {
+      activeHullPage = page;
+      document.getElementById('pageBox').classList.toggle('hidden', page !== 'box');
+      document.getElementById('pageTriangle').classList.toggle('hidden', page !== 'triangle');
+      document.getElementById('pageCircle').classList.toggle('hidden', page !== 'circle');
+
+      document.getElementById('tabBtnBox').classList.toggle('active', page === 'box');
+      document.getElementById('tabBtnTriangle').classList.toggle('active', page === 'triangle');
+      document.getElementById('tabBtnCircle').classList.toggle('active', page === 'circle');
+
+      if (page === 'triangle') updateTriangleCalc();
+      if (page === 'circle') updateCircleCalc();
+    }
+
+    // =========================================================================
+    // 1. 全域狀態管理（完全同步《移動貨物對船舶重心影響計算表.xlsx》）
+    // =========================================================================
+    const state = {
+      liquidName: '海水',
+      density: 1.025,
+      dispInitial: 10000,
+      km: 8.2,
+      kg: 7.4,
+      tankLength: 16,
+      totalBreadth: 18,
+      tankDepth: 1.2,
+      bulkheads: 1,
+      tankCount: 2,
+
+      W: 10000,
+      KM: 8.2,
+      KG: 7.4,
+      w: 88.56,
+      dv: 6.5,
+      dh: 4.5,
+      L: 16,
+      B_fsm: 9,
+      d1: 1.025,
+      n: 1,
+
+      heelSign: -1,
+      tanks: [],
+
+      calc: {
+        origGM: 0.8,
+        GG1: 0.058078,
+        G2Gv: 0.040208,
+        i: 972,
+        FSM: 996.3,
+        G1Gv: 0.10052,
+        newGM: 0.641402,
+        G2GvRounded: 0.040,
+        newGMRounded: 0.641,
+        tanTheta: 0.062402,
+        thetaDeg: 3.57,
+        thetaUnroundedDeg: 3.59,
+        W_final: 9911.44,
+        alarmLevel: 'normal'
+      },
+
+      layers: {
+        showG: true,
+        showM: true,
+        showFSM: true
+      },
+
+      visualAngleDeg: -3.57,
+      wavePhase: 0,
+      audioEnabled: true,
+      lastAlarmSpoken: 'normal'
+    };
+
+    // =========================================================================
+    // 2. 分艙結構建立與中文/數字智慧解析
+    // =========================================================================
+    function buildTanks(count, totalBreadth, targetIndex = -1, targetFill = 0.5) {
+      const tanks = [];
+      const singleWidth = totalBreadth / count;
+
+      for (let idx = 0; idx < count; idx++) {
+        const tcg = -totalBreadth / 2 + singleWidth * (idx + 0.5);
+        let name = '';
+        let shortCode = '';
+        let side = 'center';
+
+        if (count === 1) {
+          name = '中央全寬艙 (C1)';
+          shortCode = 'C1';
+          side = 'center';
+        } else if (count === 2) {
+          if (idx === 0) {
+            name = '左舷艙間 (1P)';
+            shortCode = '左1';
+            side = 'port';
+          } else {
+            name = '右舷艙間 (1S)';
+            shortCode = '右1';
+            side = 'starboard';
+          }
+        } else {
+          const half = count / 2;
+          if (idx < half) {
+            const num = half - idx;
+            name = `左${num}艙 (${num}P)`;
+            shortCode = `左${num}`;
+            side = 'port';
+          } else {
+            const num = idx - half + 1;
+            name = `右${num}艙 (${num}S)`;
+            shortCode = `右${num}`;
+            side = 'starboard';
+          }
+        }
+
+        const isTarget = idx === targetIndex;
+        tanks.push({
+          id: idx,
+          name,
+          shortCode,
+          side,
+          width: singleWidth,
+          tcg,
+          fillPct: isTarget ? targetFill : 1.0,
+          isTarget
+        });
+      }
+      return tanks;
+    }
+
+    function parseTargetTank(rawText, currentCount) {
+      const txt = (rawText || '').trim().toUpperCase();
+      let desiredCount = currentCount;
+      let targetIdx = -1;
+
+      const numMatch = txt.match(/(\d+)/);
+      const num = numMatch ? parseInt(numMatch[1], 10) : 1;
+      const isPort = txt.includes('左') || txt.includes('P') || txt.includes('PORT');
+      const isStarboard = txt.includes('右') || txt.includes('S') || txt.includes('STBD');
+
+      if (desiredCount === 1) {
+        targetIdx = 0;
+      } else if (desiredCount === 2) {
+        if (isPort) targetIdx = 0;
+        else if (isStarboard) targetIdx = 1;
+        else targetIdx = 1;
+      } else {
+        const half = Math.floor(desiredCount / 2);
+        const clampedNum = Math.max(1, Math.min(half, num));
+        if (isPort) targetIdx = half - clampedNum;
+        else if (isStarboard) targetIdx = half + clampedNum - 1;
+        else targetIdx = half;
+      }
+      return { desiredCount, targetIdx };
+    }
+
+    function parsePumpFraction(rawText) {
+      const t = (rawText || '').trim();
+      if (!t) return 0.5;
+      if (t.includes('一半') || t.includes('二分之一') || t.includes('1/2')) return 0.5;
+      if (t.includes('全部') || t.includes('全空') || t.includes('抽乾') || t.includes('100%')) return 1.0;
+      if (t.includes('四分之一') || t.includes('1/4')) return 0.25;
+      if (t.includes('四分之三') || t.includes('3/4')) return 0.75;
+      if (t.includes('三分之一') || t.includes('1/3')) return 1 / 3;
+      if (t.includes('三分之二') || t.includes('2/3')) return 2 / 3;
+
+      const pctMatch = t.match(/(\d+(\.\d+)?)\s*%/);
+      if (pctMatch) return Math.max(0, Math.min(1, parseFloat(pctMatch[1]) / 100));
+
+      const fracMatch = t.match(/(\d+)\s*\/\s*(\d+)/);
+      if (fracMatch && parseFloat(fracMatch[2]) !== 0) {
+        return Math.max(0, Math.min(1, parseFloat(fracMatch[1]) / parseFloat(fracMatch[2])));
+      }
+      return 0.5;
+    }
+
+    // =========================================================================
+    // 3. Excel 公式核心計算引擎
+    // =========================================================================
+    function roundExcel(val, digits) {
+      const f = Math.pow(10, digits);
+      return Math.round((val + Number.EPSILON) * f) / f;
+    }
+
+    function recalculateExcel() {
+      const W = parseFloat(state.W) || 10000;
+      const KM = parseFloat(state.KM) || 0;
+      const KG = parseFloat(state.KG) || 0;
+      const w = parseFloat(state.w) || 0;
+      const dv = parseFloat(state.dv) || 0;
+      const dh = parseFloat(state.dh) || 0;
+      const L = parseFloat(state.L) || 0;
+      const B = parseFloat(state.B_fsm) || 0;
+      const d1 = parseFloat(state.d1) || 1.025;
+      const n = Math.max(1, parseInt(state.n, 10) || 1);
+
+      const W_final = Math.max(1, W - w);
+      const origGM = KM - KG;
+      const GG1 = (w * dv) / W_final;
+      const G2Gv = (w * dh) / W_final;
+      const i = (L * Math.pow(B, 3)) / 12;
+      const FSM = i * d1;
+      const G1Gv = (FSM / W_final) * (1 / (n * n));
+      const newGM = origGM - GG1 - G1Gv;
+
+      const G2GvRounded = roundExcel(G2Gv, 3);
+      const newGMRounded = roundExcel(newGM, 3);
+
+      let tanTheta = 0;
+      let thetaDeg = 0;
+      let thetaUnroundedDeg = 0;
+
+      if (newGMRounded > 0.0001) {
+        tanTheta = G2GvRounded / newGMRounded;
+        thetaDeg = roundExcel(Math.atan(tanTheta) * (180 / Math.PI), 2);
+      } else {
+        thetaDeg = 45.0;
+      }
+
+      if (newGM > 0.0001) {
+        thetaUnroundedDeg = roundExcel(Math.atan(G2Gv / newGM) * (180 / Math.PI), 2);
+      }
+
+      let alarmLevel = 'normal';
+      if (thetaDeg > 15) alarmLevel = 'danger';
+      else if (thetaDeg >= 5) alarmLevel = 'warning';
+
+      state.calc = {
+        origGM, GG1, G2Gv, i, FSM, G1Gv, newGM,
+        G2GvRounded, newGMRounded, tanTheta, thetaDeg, thetaUnroundedDeg,
+        W_final, alarmLevel
+      };
+
+      updateAllUI();
+    }
+
+    // =========================================================================
+    // 4. 題目欄與水艙滑桿雙向同步
+    // =========================================================================
+    function syncFromProblem(source) {
+      state.liquidName = document.getElementById('qLiquidName').value || '海水';
+      state.density = parseFloat(document.getElementById('qDensity').value) || 1.025;
+      state.dispInitial = parseFloat(document.getElementById('qDisp').value) || 10000;
+      state.km = parseFloat(document.getElementById('qKm').value) || 8.2;
+      state.kg = parseFloat(document.getElementById('qKg').value) || 7.4;
+      state.tankLength = parseFloat(document.getElementById('qLength').value) || 16;
+      state.totalBreadth = parseFloat(document.getElementById('qBreadth').value) || 18;
+      state.tankDepth = parseFloat(document.getElementById('qDepth').value) || 1.2;
+
+      if (source === 'bulkheads') {
+        const bh = Math.max(0, Math.min(5, parseInt(document.getElementById('qBulkheads').value, 10) || 0));
+        state.bulkheads = bh;
+        state.tankCount = bh + 1;
+        document.getElementById('qTankCount').value = state.tankCount;
+      } else if (source === 'tankCount') {
+        const tc = Math.max(1, Math.min(6, parseInt(document.getElementById('qTankCount').value, 10) || 1));
+        state.tankCount = tc;
+        state.bulkheads = tc - 1;
+        document.getElementById('qBulkheads').value = state.bulkheads;
+      } else {
+        state.tankCount = Math.max(1, Math.min(6, parseInt(document.getElementById('qTankCount').value, 10) || 2));
+        state.bulkheads = state.tankCount - 1;
+      }
+
+      const rawTarget = document.getElementById('qTargetTank').value;
+      const rawFrac = document.getElementById('qFraction').value;
+      const parsed = parseTargetTank(rawTarget, state.tankCount);
+      const pumpRatio = parsePumpFraction(rawFrac);
+      const remainingFill = Math.max(0, Math.min(1, 1 - pumpRatio));
+
+      state.tanks = buildTanks(state.tankCount, state.totalBreadth, parsed.targetIdx, remainingFill);
+      syncTanksToExcel(true);
+      renderTankCards();
+    }
+
+    function syncTanksToExcel(useCanonicalDv = false) {
+      const singleWidth = state.totalBreadth / state.tankCount;
+      const fullTankVol = state.tankLength * singleWidth * state.tankDepth;
+      const fullTankWeight = fullTankVol * state.density;
+
+      let totalPumpedWeight = 0;
+      let momentX = 0; // 正值代表右舷變重，負值代表左舷變重（泵出使該側變輕，力矩反向）
+      let slackCount = 0;
+
+      state.tanks.forEach(t => {
+        const pumpedRatio = 1 - t.fillPct;
+        const pumpedW = fullTankWeight * pumpedRatio;
+        totalPumpedWeight += pumpedW;
+        // 泵出右舷 (tcg > 0) -> 剩餘重量偏左 -> momentX < 0 -> 左傾
+        momentX -= pumpedW * t.tcg;
+        if (t.fillPct > 0.001 && t.fillPct < 0.999) {
+          slackCount++;
+        }
       });
 
-      const lenBox = document.getElementById('dim-length-box');
-      const widBox = document.getElementById('dim-width-box');
-      const diaBox = document.getElementById('dim-dia-box');
-      const widLabel = document.getElementById('widthLabel');
+      state.W = state.dispInitial;
+      state.KM = state.km;
+      state.KG = state.kg;
+      state.w = roundExcel(totalPumpedWeight, 2);
 
-      if (type === 'cir') {
-        lenBox.classList.add('hidden');
-        widBox.classList.add('hidden');
-        diaBox.classList.remove('hidden');
-      } else {
-        lenBox.classList.remove('hidden');
-        widBox.classList.remove('hidden');
-        diaBox.classList.add('hidden');
-        widLabel.textContent = type === 'tri' ? '三角形水線寬度 B (b) (m)' : '矩形單艙寬度 B (m)';
+      const defaultDv = roundExcel(Math.abs(state.kg - (state.tankDepth * 0.75)), 2);
+      if (useCanonicalDv) {
+        state.dv = (state.kg === 7.4 && state.tankDepth === 1.2) ? 6.5 : defaultDv;
       }
-      calculate();
+
+      if (totalPumpedWeight > 0.0001) {
+        state.dh = roundExcel(Math.abs(momentX) / totalPumpedWeight, 3);
+      } else {
+        state.dh = 0;
+      }
+
+      if (Math.abs(momentX) < 0.001) state.heelSign = 0;
+      else state.heelSign = momentX < 0 ? -1 : 1;
+
+      state.L = state.tankLength;
+      state.B_fsm = roundExcel(singleWidth, 3);
+      state.d1 = state.density;
+      // 若有多個液艙同時存在自由液面，以等效分隔係數反映總自由液面力矩
+      if (slackCount === 0) {
+        state.B_fsm = 0;
+        state.n = 1;
+      } else {
+        state.n = 1;
+        // 多艙同時存在自由液面時，將總慣性矩等效折算到寬度上（單艙時完全維持 B = singleWidth）
+        if (slackCount > 1) {
+          state.B_fsm = roundExcel(singleWidth * Math.cbrt(slackCount), 3);
+        }
+      }
+
+      pushStateToExcelInputs();
+      recalculateExcel();
+    }
+
+    function pushStateToExcelInputs() {
+      document.getElementById('inW').value = state.W;
+      document.getElementById('inKM').value = state.KM;
+      document.getElementById('inKG').value = state.KG;
+      document.getElementById('inw').value = state.w;
+      document.getElementById('indv').value = state.dv;
+      document.getElementById('indh').value = state.dh;
+      document.getElementById('inL').value = state.L;
+      document.getElementById('inB').value = state.B_fsm;
+      document.getElementById('ind1').value = state.d1;
+      document.getElementById('inn').value = state.n;
+    }
+
+    function onExcelInput() {
+      state.W = parseFloat(document.getElementById('inW').value) || 0;
+      state.KM = parseFloat(document.getElementById('inKM').value) || 0;
+      state.KG = parseFloat(document.getElementById('inKG').value) || 0;
+      state.w = parseFloat(document.getElementById('inw').value) || 0;
+      state.dv = parseFloat(document.getElementById('indv').value) || 0;
+      state.dh = parseFloat(document.getElementById('indh').value) || 0;
+      state.L = parseFloat(document.getElementById('inL').value) || 0;
+      state.B_fsm = parseFloat(document.getElementById('inB').value) || 0;
+      state.d1 = parseFloat(document.getElementById('ind1').value) || 1.025;
+      state.n = Math.max(1, parseInt(document.getElementById('inn').value, 10) || 1);
+      recalculateExcel();
+    }
+
+    // =========================================================================
+    // 5. UI 更新與渲染水艙控制卡片
+    // =========================================================================
+    function updateAllUI() {
+      const c = state.calc;
+      const dirText = state.heelSign < 0 ? '左傾' : (state.heelSign > 0 ? '右傾' : '正浮');
+      const dirEn = state.heelSign < 0 ? 'Port' : (state.heelSign > 0 ? 'Stbd' : 'Even');
+
+      document.getElementById('hudHeelDirection').textContent = `${dirText} ${c.thetaDeg.toFixed(2)}° (${dirEn})`;
+      document.getElementById('pillAngle').textContent = `${c.thetaDeg.toFixed(2)}°`;
+      document.getElementById('pillDirTag').textContent = dirText;
+      document.getElementById('pillDisp').innerHTML = `${c.W_final.toFixed(2)} <span class="text-xs font-normal text-slate-400">t</span>`;
+      document.getElementById('pillWeightDiff').textContent = `−${state.w.toFixed(2)}t`;
+      document.getElementById('pillFsmLoss').innerHTML = `${c.G1Gv.toFixed(3)} <span class="text-xs font-normal text-emerald-400/70">m</span>`;
+      document.getElementById('pillFsmVal').textContent = `FSM ${c.FSM.toFixed(1)}`;
+      document.getElementById('pillNewGm').innerHTML = `${c.newGMRounded.toFixed(3)} <span class="text-xs font-normal text-amber-300/70">m</span>`;
+      document.getElementById('pillOrigGm').textContent = `原 ${c.origGM.toFixed(3)}m`;
+
+      document.getElementById('outOrigGM').textContent = `${c.origGM.toFixed(3)} m`;
+      document.getElementById('outGG1').textContent = `${c.GG1.toFixed(3)} m`;
+      document.getElementById('rawGG1').textContent = `(${c.GG1.toFixed(5)})`;
+      document.getElementById('outG2Gv').textContent = `${c.G2GvRounded.toFixed(3)} m`;
+      document.getElementById('rawG2Gv').textContent = `(${c.G2Gv.toFixed(5)})`;
+      document.getElementById('outI').textContent = `${c.i.toFixed(2)} m⁴`;
+      document.getElementById('outFSM').textContent = `${c.FSM.toFixed(2)} t·m`;
+      document.getElementById('outG1Gv').textContent = `${c.G1Gv.toFixed(3)} m`;
+      document.getElementById('rawG1Gv').textContent = `(${c.G1Gv.toFixed(5)})`;
+      document.getElementById('outNewGM').textContent = `${c.newGMRounded.toFixed(3)} m`;
+      document.getElementById('rawNewGM').textContent = `(${c.newGM.toFixed(5)})`;
+
+      document.getElementById('outTanTheta').textContent = c.tanTheta.toFixed(5);
+      document.getElementById('outTanFormulaDetail').textContent = `= ${c.G2GvRounded.toFixed(3)} / ${c.newGMRounded.toFixed(3)}`;
+      document.getElementById('outThetaDeg').textContent = `${c.thetaDeg.toFixed(2)}°`;
+      document.getElementById('outThetaDir').textContent = dirText;
+      document.getElementById('outUnroundedNote').textContent = `未進位參考值：${c.thetaUnroundedDeg.toFixed(2)}°`;
+
+      const targetTank = state.tanks.find(t => t.isTarget) || state.tanks[state.tanks.length - 1];
+      if (targetTank) {
+        const remPct = Math.round(targetTank.fillPct * 100);
+        document.getElementById('problemParseStatus').innerHTML =
+          `📌 <strong>題意解析：</strong>鎖定 <span class="text-yellow-300 font-bold">${targetTank.name}</span>，泵出 <span class="text-yellow-300 font-bold">${state.w.toFixed(2)} 噸</span>（剩餘 ${remPct}%），水平力臂 <span class="mono text-sky-300">dh = ${state.dh.toFixed(2)} m</span>，垂直力臂 <span class="mono text-sky-300">dv = ${state.dv.toFixed(2)} m</span>。`;
+      }
+
+      document.getElementById('heelLogicExplain').textContent =
+        state.heelSign < 0
+          ? '右舷壓載水減少，右側變輕，船舶重心向左移動，產生左傾。'
+          : (state.heelSign > 0 ? '左舷壓載水減少，左側變輕，船舶重心向右移動，產生右傾。' : '左右兩舷力矩平衡，船舶維持正浮狀態（0°）。');
+
+      updateAlarmUI(c.alarmLevel);
+    }
+
+    function updateAlarmUI(level) {
+      const badge = document.getElementById('alarmBadge');
+      const dot = document.getElementById('alarmDot');
+      const text = document.getElementById('alarmText');
+      const box = document.getElementById('excelAlarmBox');
+      const status = document.getElementById('excelAlarmStatus');
+
+      badge.classList.remove('alarm-danger');
+
+      if (level === 'danger') {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 bg-red-500/20 border-red-400/60 text-red-200 alarm-danger';
+        dot.className = 'w-2 h-2 rounded-full bg-red-400';
+        text.textContent = '危險警報：超過15°';
+        box.className = 'p-3.5 rounded-xl bg-red-950/75 border border-red-400/60';
+        status.className = 'text-sm font-extrabold text-red-300';
+        status.textContent = '紅色警報：超過15°';
+      } else if (level === 'warning') {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 bg-amber-500/20 border-amber-400/60 text-amber-200';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = '警戒：5°至15°';
+        box.className = 'p-3.5 rounded-xl bg-amber-950/70 border border-amber-400/55';
+        status.className = 'text-sm font-extrabold text-amber-300';
+        status.textContent = '黃色警報：5°至15°';
+      } else {
+        badge.className = 'px-2.5 py-1 rounded-full text-xs font-bold border flex items-center gap-1.5 bg-emerald-500/15 border-emerald-400/40 text-emerald-300';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        text.textContent = '正常：未達5°';
+        box.className = 'p-3.5 rounded-xl bg-emerald-950/70 border border-emerald-400/45';
+        status.className = 'text-sm font-extrabold text-emerald-300';
+        status.textContent = '正常：未達5°';
+      }
+
+      if (state.audioEnabled && level !== 'normal' && state.lastAlarmSpoken !== level) {
+        playAlarmBeep(level);
+      }
+      state.lastAlarmSpoken = level;
+    }
+
+    function renderTankCards() {
+      const grid = document.getElementById('tanksGrid');
+      const singleWidth = state.totalBreadth / state.tankCount;
+      const fullWeight = state.tankLength * singleWidth * state.tankDepth * state.density;
+
+      grid.innerHTML = state.tanks.map((t, idx) => {
+        const pct = Math.round(t.fillPct * 100);
+        const isSlack = pct > 0 && pct < 100;
+        const currWeight = (fullWeight * t.fillPct).toFixed(2);
+        return `
+          <div class="rounded-xl p-3.5 bg-slate-900/85 border ${isSlack ? 'border-amber-400/60' : 'border-slate-700/75'} space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white">${t.name}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded ${isSlack ? 'bg-amber-400/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'} mono">${pct}%</span>
+            </div>
+            <div class="text-[11px] text-slate-400 flex justify-between mono">
+              <span>tcg: ${t.tcg >= 0 ? '+' : ''}${t.tcg.toFixed(2)}m</span>
+              <span>現重: ${currWeight}t</span>
+            </div>
+            <input type="range" min="0" max="100" value="${pct}" class="tank-slider ${isSlack ? 'slack' : ''}"
+              oninput="onTankSliderChange(${idx}, this.value)" />
+            <div class="grid grid-cols-3 gap-1.5 pt-1 text-[11px]">
+              <button type="button" onclick="onTankSliderChange(${idx}, 100)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-200 font-semibold">100%滿</button>
+              <button type="button" onclick="onTankSliderChange(${idx}, 50)" class="py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-semibold">50%半</button>
+              <button type="button" onclick="onTankSliderChange(${idx}, 0)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">0%空</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      [1, 2, 4, 6].forEach(c => {
+        const btn = document.getElementById('btnComp' + c);
+        if (btn) {
+          btn.className = c === state.tankCount
+            ? 'px-2.5 py-1 rounded-lg bg-sky-500/30 border border-sky-400 text-sky-200 font-bold'
+            : 'px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-slate-200';
+        }
+      });
+    }
+
+    function onTankSliderChange(idx, val) {
+      state.tanks.forEach((t, i) => t.isTarget = (i === idx));
+      state.tanks[idx].fillPct = parseFloat(val) / 100;
+      syncTanksToExcel(false);
+      renderTankCards();
+    }
+
+    function setCompartmentCount(count) {
+      state.tankCount = count;
+      state.bulkheads = count - 1;
+      document.getElementById('qTankCount').value = count;
+      document.getElementById('qBulkheads').value = count - 1;
+      state.tanks = buildTanks(count, state.totalBreadth, count - 1, 0.5);
+      syncTanksToExcel(false);
+      renderTankCards();
+    }
+
+    function applyPreset(type) {
+      if (type === 'excelDefault') {
+        document.getElementById('qLiquidName').value = '海水';
+        document.getElementById('qDensity').value = '1.025';
+        document.getElementById('qDisp').value = '10000';
+        document.getElementById('qKm').value = '8.2';
+        document.getElementById('qKg').value = '7.4';
+        document.getElementById('qLength').value = '16';
+        document.getElementById('qBreadth').value = '18';
+        document.getElementById('qDepth').value = '1.2';
+        document.getElementById('qBulkheads').value = '1';
+        document.getElementById('qTankCount').value = '2';
+        document.getElementById('qTargetTank').value = '右舷艙間';
+        document.getElementById('qFraction').value = '一半';
+        syncFromProblem('preset');
+      } else if (type === 'port2of4') {
+        document.getElementById('qBulkheads').value = '3';
+        document.getElementById('qTankCount').value = '4';
+        document.getElementById('qTargetTank').value = '左2';
+        document.getElementById('qFraction').value = '一半';
+        syncFromProblem('preset');
+      } else if (type === 'singleSlack') {
+        document.getElementById('qBulkheads').value = '0';
+        document.getElementById('qTankCount').value = '1';
+        document.getElementById('qTargetTank').value = '中央艙';
+        document.getElementById('qFraction').value = '一半';
+        syncFromProblem('preset');
+      }
+    }
+
+    function resetToDefault() {
+      applyPreset('excelDefault');
     }
 
     function toggleLayer(key) {
-      layers[key] = !layers[key];
-      const btn = document.getElementById('toggle' + key);
-      const names = { G: 'G/Gv 點', M: 'M 點', FS: '自由液面線' };
-      btn.textContent = (layers[key] ? '✓ ' : '✕ ') + names[key];
-      btn.className = layers[key]
-        ? 'px-2.5 py-1 rounded bg-sky-600 text-white font-medium'
-        : 'px-2.5 py-1 rounded bg-slate-700 text-slate-400 font-medium';
-      drawShip();
+      state.layers[key] = !state.layers[key];
+      const map = { showG: 'btnLayerG', showM: 'btnLayerM', showFSM: 'btnLayerFSM' };
+      const labels = { showG: 'G/Gv點', showM: 'M點', showFSM: '自由液面線' };
+      const btn = document.getElementById(map[key]);
+      btn.textContent = (state.layers[key] ? '✓ ' : '✕ ') + labels[key];
     }
 
-    function applyTargetTank() {
-      const val = document.getElementById('targetTankInput').value.trim();
-      const map = { '左1': 'L1', '左2': 'L2', '右1': 'R1', '右2': 'R2' };
-      if (!map[val]) {
-        alert('請輸入正確艙室名稱：左1、左2、右1 或 右2');
-        return;
-      }
-      ['L1', 'L2', 'R1', 'R2'].forEach(id => {
-        document.getElementById('slider-' + id).value = (id === map[val]) ? 50 : 100;
-      });
-      calculate();
+    function toggleAudio() {
+      state.audioEnabled = !state.audioEnabled;
+      document.getElementById('audioToggleBtn').textContent = state.audioEnabled ? '🔊 警報音：開' : '🔇 警報音：關';
     }
 
-    function resetAll() {
-      document.getElementById('disp').value = 10000;
-      document.getElementById('gm0').value = 1.20;
-      document.getElementById('kg0').value = 6.50;
-      document.getElementById('rho').value = 1.025;
-      document.getElementById('tankL').value = 20;
-      document.getElementById('tankB').value = 8;
-      document.getElementById('tankD').value = 10;
-      document.getElementById('tankY').value = 4.5;
-      document.getElementById('tankMaxW').value = 400;
-      ['L1', 'L2', 'R1', 'R2'].forEach(id => document.getElementById('slider-' + id).value = 100);
-      document.getElementById('targetTankInput').value = '';
-      calculate();
+    function playAlarmBeep(level) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = level === 'danger' ? 'sawtooth' : 'triangle';
+        osc.frequency.value = level === 'danger' ? 880 : 520;
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.35);
+      } catch (e) {}
     }
 
-    function round3(num) {
-      return Math.round(num * 1000) / 1000;
-    }
-
-    function calculate() {
-      const disp0 = parseFloat(document.getElementById('disp').value) || 10000;
-      const gm0 = parseFloat(document.getElementById('gm0').value) || 1.2;
-      const rho = parseFloat(document.getElementById('rho').value) || 1.025;
-      const L = parseFloat(document.getElementById('tankL').value) || 0;
-      const B = parseFloat(document.getElementById('tankB').value) || 0;
-      const d = parseFloat(document.getElementById('tankD').value) || 0;
-      const y = parseFloat(document.getElementById('tankY').value) || 0;
-      const maxW = parseFloat(document.getElementById('tankMaxW').value) || 0;
-
-      // 1. 依圖片公式計算單艙慣性矩 i
-      let singleI = 0;
-      let formulaStr = '';
-      if (currentHull === 'box') {
-        singleI = (L * Math.pow(B, 3)) / 12;
-        formulaStr = `i = L × B³ / 12 = ${L} × ${B}³ / 12`;
-      } else if (currentHull === 'tri') {
-        singleI = (L * Math.pow(B, 3)) / 36;
-        formulaStr = `i = L × B³ / 36 = ${L} × ${B}³ / 36`;
-      } else if (currentHull === 'cir') {
-        singleI = (Math.PI * Math.pow(d, 4)) / 64;
-        formulaStr = `i = π × d⁴ / 64 = π × ${d}⁴ / 64`;
-      }
-
-      document.getElementById('formulaText').textContent = formulaStr;
-      document.getElementById('inertiaValText').textContent = `單艙慣性矩 i = ${singleI.toFixed(2)} m⁴`;
-
-      // 2. 讀取各艙液位與計算自由液面數量、力矩
-      const ids = ['L1', 'L2', 'R1', 'R2'];
-      let fsCount = 0;
-      let totalMoment = 0; // 左傾為正，右傾為負
-      let deltaW = 0;
-      let levels = {};
-
-      ids.forEach(id => {
-        const pct = parseFloat(document.getElementById('slider-' + id).value);
-        levels[id] = pct;
-        const hasFS = (pct > 0 && pct < 100);
-        if (hasFS) fsCount++;
-
-        const lbl = document.getElementById('val-' + id);
-        if (pct === 0) lbl.textContent = '0% (空艙無自由液面)';
-        else if (pct === 100) lbl.textContent = '100% (滿艙無自由液面)';
-        else lbl.textContent = `${pct}% (有自由液面!)`;
-
-        const w = maxW * (pct / 100);
-        deltaW += (w - maxW); // 相對於預設全滿的重量變化
-        if (id.startsWith('L')) totalMoment += w * y;
-        else totalMoment -= w * y;
-      });
-
-      const currentDisp = Math.max(100, disp0 + deltaW);
-      const totalI = singleI * fsCount;
-      const ggv = round3((rho * totalI) / currentDisp);
-      const newGM = round3(gm0 - ggv);
-
-      // 橫傾角計算 tan(θ) = Moment / (Δ × 新GM)
-      let heelDeg = 0;
-      if (newGM > 0.001) {
-        const tanTheta = totalMoment / (currentDisp * newGM);
-        heelDeg = Math.atan(tanTheta) * (180 / Math.PI);
-      } else {
-        heelDeg = totalMoment >= 0 ? 45 : -45;
-      }
-
-      // 更新數據顯示
-      document.getElementById('res-fsCount').textContent = `${fsCount} 艙`;
-      document.getElementById('res-ggv').textContent = `${ggv.toFixed(3)} m`;
-      document.getElementById('res-newGM').textContent = `${newGM.toFixed(3)} m`;
-      document.getElementById('res-moment').textContent = `${totalMoment.toFixed(1)} t·m`;
-
-      const absDeg = Math.abs(heelDeg);
-      const heelEl = document.getElementById('heelDisplay');
-      const badgeEl = document.getElementById('statusBadge');
-
-      if (absDeg < 0.05) {
-        heelEl.textContent = '正浮 0.00°';
-        heelEl.className = 'text-xl md:text-2xl font-extrabold text-emerald-400';
-      } else if (heelDeg > 0) {
-        heelEl.textContent = `左傾 ${absDeg.toFixed(2)}° (Port)`;
-        heelEl.className = 'text-xl md:text-2xl font-extrabold text-amber-400';
-      } else {
-        heelEl.textContent = `右傾 ${absDeg.toFixed(2)}° (Stbd)`;
-        heelEl.className = 'text-xl md:text-2xl font-extrabold text-amber-400';
-      }
-
-      if (newGM <= 0 || absDeg > 15) {
-        badgeEl.textContent = '⚠ 危險：傾角過大或 GM ≤ 0';
-        badgeEl.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/50';
-      } else if (absDeg >= 5) {
-        badgeEl.textContent = '⚡ 警戒：橫傾達 5°~15°';
-        badgeEl.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50';
-      } else {
-        badgeEl.textContent = '● 正常：未達 5°';
-        badgeEl.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-      }
-
-      lastCalc = { heelDeg, levels, ggv, newGM };
-      drawShip();
-    }
-
-    function drawShip() {
+    // =========================================================================
+    // 6. 廂型船 Canvas 視覺化渲染
+    // =========================================================================
+    function drawBoxShip() {
       const canvas = document.getElementById('shipCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
       const dpr = window.devicePixelRatio || 1;
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
+      if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+      }
+
       const ctx = canvas.getContext('2d');
+      ctx.save();
       ctx.scale(dpr, dpr);
 
       const W = rect.width;
       const H = rect.height;
       ctx.clearRect(0, 0, W, H);
 
-      // 背景海平面
-      const waterY = H * 0.58;
-      ctx.fillStyle = 'rgba(14, 116, 144, 0.22)';
-      ctx.fillRect(0, waterY, W, H - waterY);
-      ctx.strokeStyle = '#0284c7';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(0, waterY);
-      ctx.lineTo(W, waterY);
-      ctx.stroke();
+      const targetAngle = state.heelSign * state.calc.thetaDeg;
+      state.visualAngleDeg += (targetAngle - state.visualAngleDeg) * 0.14;
+      state.wavePhase += 0.04;
 
-      // 船體旋轉中心 (左傾為逆時針負角度視覺)
-      const cx = W / 2;
-      const cy = waterY + 10;
-      const rad = -(lastCalc.heelDeg || 0) * Math.PI / 180;
+      const waterY = H * 0.58;
+
+      // 海浪背景
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 12) {
+        const y = waterY + Math.sin(x * 0.025 + state.wavePhase) * 3;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(14, 116, 144, 0.35)';
+      ctx.fill();
+
+      // 船體旋轉中心
+      const cx = W * 0.5;
+      const cy = waterY - 8;
+      const rad = (state.visualAngleDeg * Math.PI) / 180;
 
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(rad);
 
       const hullW = Math.min(W * 0.62, 340);
-      const hullH = Math.min(H * 0.48, 130);
+      const hullH = Math.min(H * 0.55, 130);
+      const keelY = hullH * 0.42;
+      const deckY = -hullH * 0.58;
 
-      // 1. 依選擇船型繪製船體外殼與內部壓載艙
-      ctx.lineWidth = 3;
+      // 船殼外框
+      ctx.fillStyle = '#0f2936';
       ctx.strokeStyle = '#38bdf8';
-      ctx.fillStyle = '#0f2537';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.rect(-hullW / 2, deckY, hullW, hullH);
+      ctx.fill();
+      ctx.stroke();
 
-      if (currentHull === 'box') {
-        // 廂型船矩形外殼
-        ctx.beginPath();
-        ctx.rect(-hullW / 2, -hullH * 0.6, hullW, hullH);
-        ctx.fill();
-        ctx.stroke();
+      // 底部雙層底壓載水艙區
+      const tankH = hullH * 0.34;
+      const tankTopY = keelY - tankH;
+      const count = state.tanks.length || 2;
+      const cellW = hullW / count;
 
-        // 繪製左右各一壓載艙示意 (以 L1/R1 代表前排高度)
-        drawRectTank(ctx, -hullW * 0.46, hullH * 0.05, hullW * 0.42, hullH * 0.32, lastCalc.levels.L1, '左1/2');
-        drawRectTank(ctx, hullW * 0.04, hullH * 0.05, hullW * 0.42, hullH * 0.32, lastCalc.levels.R1, '右1/2');
+      state.tanks.forEach((t, idx) => {
+        const x0 = -hullW / 2 + idx * cellW;
+        const fillH = tankH * t.fillPct;
 
-      } else if (currentHull === 'tri') {
-        // 三角型船體剖面 (上寬下尖)
-        ctx.beginPath();
-        ctx.moveTo(-hullW * 0.55, -hullH * 0.55);
-        ctx.lineTo(hullW * 0.55, -hullH * 0.55);
-        ctx.lineTo(0, hullH * 0.55);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        if (fillH > 0.5) {
+          ctx.fillStyle = (t.fillPct > 0.01 && t.fillPct < 0.99)
+            ? 'rgba(250, 204, 21, 0.45)'
+            : 'rgba(56, 189, 248, 0.52)';
+          ctx.fillRect(x0 + 1, keelY - fillH, cellW - 2, fillH);
 
-        // 中線隔板
-        ctx.strokeStyle = '#475569';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(0, -hullH * 0.55);
-        ctx.lineTo(0, hullH * 0.55);
-        ctx.stroke();
+          // 自由液面水平保持線
+          if (state.layers.showFSM && t.fillPct > 0.01 && t.fillPct < 0.99) {
+            ctx.save();
+            ctx.translate(x0 + cellW / 2, keelY - fillH);
+            ctx.rotate(-rad);
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(-cellW * 0.46, 0);
+            ctx.lineTo(cellW * 0.46, 0);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
 
-        // 左右三角液艙水位示意
-        drawTriTank(ctx, -1, hullW * 0.5, hullH, lastCalc.levels.L1);
-        drawTriTank(ctx, 1, hullW * 0.5, hullH, lastCalc.levels.R1);
+        // 縱向水密艙壁
+        if (idx > 0) {
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x0, tankTopY);
+          ctx.lineTo(x0, keelY);
+          ctx.stroke();
+        }
+      });
 
-      } else if (currentHull === 'cir') {
-        // 圓筒形船體 / 圓形液艙剖面
-        const R = hullH * 0.58;
-        ctx.beginPath();
-        ctx.arc(0, 0, R, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+      // 艙頂線
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-hullW / 2, tankTopY);
+      ctx.lineTo(hullW / 2, tankTopY);
+      ctx.stroke();
 
-        // 左右兩個圓形獨立壓載艙
-        const subR = R * 0.42;
-        drawCircleTank(ctx, -R * 0.48, 0, subR, lastCalc.levels.L1, '左');
-        drawCircleTank(ctx, R * 0.48, 0, subR, lastCalc.levels.R1, '右');
-      }
-
-      // 中心線
-      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      // 中心線 CL
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
-      ctx.moveTo(0, -hullH * 0.8);
-      ctx.lineTo(0, hullH * 0.6);
+      ctx.moveTo(0, deckY - 18);
+      ctx.lineTo(0, keelY + 8);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 標示 G, Gv, M 點
-      if (layers.G) {
-        drawPoint(ctx, 0, -10, '#facc15', 'G');
-        drawPoint(ctx, 0, -10 - (lastCalc.ggv || 0) * 35, '#fb923c', 'Gv');
-      }
-      if (layers.M) {
-        drawPoint(ctx, 0, -55, '#4ade80', 'M');
+      // G, Gv, M 標記點
+      const scaleY = hullH / 10;
+      const gY = keelY - state.KG * scaleY * 0.7;
+      const gvY = gY - (state.calc.GG1 + state.calc.G1Gv) * scaleY * 3;
+      const gvX = state.heelSign * state.calc.G2GvRounded * hullW * 0.8;
+      const mY = keelY - state.KM * scaleY * 0.7;
+
+      if (state.layers.showG) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(0, gY, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = 'bold 11px JetBrains Mono';
+        ctx.fillText('G', 6, gY + 3);
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(gvX, gvY, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillText('Gv', gvX + 6, gvY - 3);
       }
 
+      if (state.layers.showM) {
+        ctx.fillStyle = '#1ee396';
+        ctx.beginPath();
+        ctx.arc(0, mY, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = 'bold 11px JetBrains Mono';
+        ctx.fillText('M', 6, mY + 3);
+      }
+
+      // 左右舷標籤
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 11px Noto Sans TC';
+      ctx.fillText('左舷 (P)', -hullW / 2 + 6, deckY - 6);
+      ctx.fillText('右舷 (S)', hullW / 2 - 48, deckY - 6);
+
+      ctx.restore();
       ctx.restore();
     }
 
-    function drawRectTank(ctx, x, y, w, h, pct, label) {
-      ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x, y, w, h);
-      if (pct > 0) {
-        const fillH = h * (pct / 100);
-        ctx.fillStyle = (pct < 100) ? 'rgba(250, 204, 21, 0.45)' : 'rgba(56, 189, 248, 0.45)';
-        ctx.fillRect(x, y + h - fillH, w, fillH);
-        if (pct < 100 && layers.FS) {
-          ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(x, y + h - fillH);
-          ctx.lineTo(x + w, y + h - fillH);
-          ctx.stroke();
-        }
-      }
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '11px sans-serif';
-      ctx.fillText(label, x + 6, y - 4);
+    // =========================================================================
+    // 7. 三角形與圓形新分頁計算與繪圖
+    // =========================================================================
+    function updateTriangleCalc() {
+      const W = parseFloat(document.getElementById('triW').value) || 10000;
+      const GM0 = parseFloat(document.getElementById('triGM0').value) || 0.8;
+      const L = parseFloat(document.getElementById('triL').value) || 16;
+      const Bmax = parseFloat(document.getElementById('triBmax').value) || 12;
+      const H = parseFloat(document.getElementById('triH').value) || 4;
+      const d1 = parseFloat(document.getElementById('triD1').value) || 1.025;
+      const pct = (parseFloat(document.getElementById('triFillSlider').value) || 50) / 100;
+
+      const h = H * pct;
+      const B = Bmax * pct;
+      const i = (L * Math.pow(B, 3)) / 36;
+      const FSM = i * d1;
+      const weight = 0.5 * B * h * L * d1;
+      const GGv = FSM / Math.max(1, W);
+      const newGM = GM0 - GGv;
+
+      document.getElementById('triFillLabel').textContent = `${Math.round(pct * 100)}% (h = ${h.toFixed(2)} m)`;
+      document.getElementById('triOutB').textContent = `${B.toFixed(2)} m`;
+      document.getElementById('triOutI').textContent = `${i.toFixed(2)} m⁴`;
+      document.getElementById('triOutFSM').textContent = `${FSM.toFixed(2)} t·m`;
+      document.getElementById('triOutW').textContent = `${weight.toFixed(2)} t`;
+      document.getElementById('triOutGGv').textContent = `${GGv.toFixed(3)} m`;
+      document.getElementById('triOutNewGM').textContent = `${newGM.toFixed(3)} m`;
+      document.getElementById('triHudLoss').textContent = `G₁Gv = ${GGv.toFixed(3)} m`;
+
+      drawTriangleCanvas(pct, B, h);
     }
 
-    function drawTriTank(ctx, dir, halfW, hullH, pct) {
-      if (pct <= 0) return;
-      const ratio = Math.sqrt(pct / 100);
-      const topY = hullH * 0.55 - (hullH * 1.1) * ratio;
-      const topX = dir * halfW * ratio;
+    function drawTriangleCanvas(pct, B, h) {
+      const canvas = document.getElementById('triCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
 
-      ctx.fillStyle = (pct < 100) ? 'rgba(250, 204, 21, 0.45)' : 'rgba(56, 189, 248, 0.45)';
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      const cx = W / 2;
+      const topY = 36;
+      const botY = H - 32;
+      const triH = botY - topY;
+      const halfW = Math.min(W * 0.28, 160);
+
+      // 填充液體三角形
+      const waterTopY = botY - triH * pct;
+      const waterHalfW = halfW * pct;
+      ctx.fillStyle = 'rgba(30, 227, 150, 0.35)';
       ctx.beginPath();
-      ctx.moveTo(0, hullH * 0.55);
-      ctx.lineTo(0, topY);
-      ctx.lineTo(topX, topY);
+      ctx.moveTo(cx - waterHalfW, waterTopY);
+      ctx.lineTo(cx + waterHalfW, waterTopY);
+      ctx.lineTo(cx, botY);
       ctx.closePath();
       ctx.fill();
 
-      if (pct < 100 && layers.FS) {
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(0, topY);
-        ctx.lineTo(topX, topY);
-        ctx.stroke();
-      }
-    }
-
-    function drawCircleTank(ctx, cx, cy, r, pct, label) {
-      ctx.save();
+      // 自由液面線
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.strokeStyle = '#94a3b8';
-      ctx.lineWidth = 1.5;
+      ctx.moveTo(cx - waterHalfW, waterTopY);
+      ctx.lineTo(cx + waterHalfW, waterTopY);
       ctx.stroke();
-      ctx.clip();
 
-      if (pct > 0) {
-        const fillH = (2 * r) * (pct / 100);
-        const topY = cy + r - fillH;
-        ctx.fillStyle = (pct < 100) ? 'rgba(250, 204, 21, 0.45)' : 'rgba(56, 189, 248, 0.45)';
-        ctx.fillRect(cx - r, topY, 2 * r, fillH);
-        if (pct < 100 && layers.FS) {
-          ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(cx - r, topY);
-          ctx.lineTo(cx + r, topY);
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '11px sans-serif';
-      ctx.fillText(label, cx - 6, cy - r - 4);
-    }
-
-    function drawPoint(ctx, x, y, color, text) {
-      ctx.fillStyle = color;
+      // 外框三角形
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(x, y, 4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.font = 'bold 12px sans-serif';
-      ctx.fillText(text, x + 7, y + 4);
+      ctx.moveTo(cx - halfW, topY);
+      ctx.lineTo(cx + halfW, topY);
+      ctx.lineTo(cx, botY);
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 12px JetBrains Mono';
+      ctx.textAlign = 'center';
+      ctx.fillText(`水面寬度 B = ${B.toFixed(2)} m`, cx, waterTopY - 8);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('i = (L × B³) / 36', cx, topY - 12);
     }
 
-    window.addEventListener('resize', drawShip);
-    calculate();
+    function updateCircleCalc() {
+      const W = parseFloat(document.getElementById('cirW').value) || 10000;
+      const GM0 = parseFloat(document.getElementById('cirGM0').value) || 0.8;
+      const d = parseFloat(document.getElementById('cirD').value) || 8;
+      const H = parseFloat(document.getElementById('cirH').value) || 6;
+      const d1 = parseFloat(document.getElementById('cirD1').value) || 1.025;
+      const N = Math.max(1, parseInt(document.getElementById('cirCount').value, 10) || 1);
+      const pct = (parseFloat(document.getElementById('cirFillSlider').value) || 50) / 100;
+
+      const h = H * pct;
+      const i = (Math.PI * Math.pow(d, 4)) / 64;
+      const FSM = i * d1 * N;
+      const area = Math.PI * Math.pow(d / 2, 2);
+      const weight = area * h * d1 * N;
+      const GGv = FSM / Math.max(1, W);
+      const newGM = GM0 - GGv;
+
+      document.getElementById('cirFillLabel').textContent = `${Math.round(pct * 100)}% (h = ${h.toFixed(2)} m)`;
+      document.getElementById('cirOutI').textContent = `${i.toFixed(2)} m⁴`;
+      document.getElementById('cirOutFSM').textContent = `${FSM.toFixed(2)} t·m`;
+      document.getElementById('cirOutArea').textContent = `${area.toFixed(2)} m²`;
+      document.getElementById('cirOutW').textContent = `${weight.toFixed(2)} t`;
+      document.getElementById('cirOutGGv').textContent = `${GGv.toFixed(3)} m`;
+      document.getElementById('cirOutNewGM').textContent = `${newGM.toFixed(3)} m`;
+      document.getElementById('cirHudLoss').textContent = `GGv = ${GGv.toFixed(3)} m`;
+
+      drawCircleCanvas(pct, d);
+    }
+
+    function drawCircleCanvas(pct, d) {
+      const canvas = document.getElementById('cirCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width;
+      const H = rect.height;
+      const leftCx = W * 0.34;
+      const rightCx = W * 0.68;
+      const cy = H * 0.54;
+      const cylW = 90;
+      const cylH = H * 0.58;
+      const topY = cy - cylH / 2;
+      const botY = cy + cylH / 2;
+
+      // 左側：圓柱側視圖
+      const fillH = cylH * pct;
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
+      ctx.fillRect(leftCx - cylW / 2, botY - fillH, cylW, fillH);
+
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(leftCx - cylW / 2, topY, cylW, cylH);
+
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(leftCx - cylW / 2, botY - fillH);
+      ctx.lineTo(leftCx + cylW / 2, botY - fillH);
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 11px Noto Sans TC';
+      ctx.textAlign = 'center';
+      ctx.fillText('圓柱艙側視圖', leftCx, topY - 10);
+
+      // 右側：圓形自由液面俯視圖
+      const radius = Math.min(cylH * 0.46, 68);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(rightCx, cy, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 直徑標示線
+      ctx.strokeStyle = '#fef08a';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      ctx.moveTo(rightCx - radius, cy);
+      ctx.lineTo(rightCx + radius, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#fef08a';
+      ctx.font = 'bold 12px JetBrains Mono';
+      ctx.fillText(`d = ${d.toFixed(1)} m`, rightCx, cy - 8);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('自由液面俯視圖 (i = πd⁴/64)', rightCx, topY - 10);
+    }
+
+    // =========================================================================
+    // 8. 啟動與動畫迴圈
+    // =========================================================================
+    function animationLoop() {
+      if (activeHullPage === 'box') {
+        drawBoxShip();
+      }
+      requestAnimationFrame(animationLoop);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      syncFromProblem('init');
+      animationLoop();
+    });
   </script>
 </body>
 </html>
