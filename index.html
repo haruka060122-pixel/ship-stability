@@ -35,7 +35,6 @@
       font-family: 'JetBrains Mono', monospace;
     }
 
-    /* 頂部多船型切換導覽條 */
     .hull-nav-bar {
       background: rgba(4, 15, 21, 0.98);
       border-bottom: 1px solid rgba(56, 189, 248, 0.25);
@@ -52,7 +51,6 @@
       box-shadow: 0 4px 14px rgba(56, 189, 248, 0.25);
     }
 
-    /* 1. 頂部懸浮置頂視覺化船體區 */
     .sticky-stage {
       position: sticky;
       top: 0;
@@ -63,11 +61,10 @@
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
     }
 
-    /* 固定高度 Canvas 容器 */
     .canvas-shell {
       position: relative;
       width: 100%;
-      height: 230px;
+      height: 240px;
       border-radius: 14px;
       overflow: hidden;
       background: linear-gradient(180deg, #071923 0%, #0a2533 58%, #072f42 58.5%, #041b27 100%);
@@ -76,7 +73,7 @@
 
     @media (min-width: 768px) {
       .canvas-shell {
-        height: 280px;
+        height: 290px;
       }
     }
 
@@ -86,7 +83,6 @@
       height: 100%;
     }
 
-    /* 互動式底線題目輸入框 */
     .blank-input {
       display: inline-block;
       background: rgba(250, 204, 21, 0.14);
@@ -110,7 +106,6 @@
       box-shadow: 0 4px 12px rgba(250, 204, 21, 0.25);
     }
 
-    /* Excel 三色計算表樣式 */
     .excel-yellow {
       background: rgba(250, 204, 21, 0.13);
       border: 1px solid rgba(250, 204, 21, 0.45);
@@ -147,7 +142,6 @@
       border: 1px solid rgba(56, 189, 248, 0.45);
     }
 
-    /* 自訂水艙滑桿 */
     input[type="range"].tank-slider {
       -webkit-appearance: none;
       appearance: none;
@@ -198,7 +192,7 @@
   <nav class="hull-nav-bar">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2 text-xs font-bold text-sky-300/90">
-        <span>🚢 船體幾何外型切換（改變船體橫剖面與靜水力 KM）：</span>
+        <span>🚢 船體幾何外型切換（船體與水艙均依題目長寬高真實比例縮放）：</span>
       </div>
       <div class="flex items-center gap-1.5 sm:gap-2">
         <button type="button" id="tabBtnBox" onclick="switchHullPage('box')"
@@ -218,7 +212,7 @@
   </nav>
 
   <!-- =====================================================================
-       頁面一：廂型船體（100% 完整保留原版版面、功能與數值）
+       頁面一：廂型船體（依題目 L, B, D 比例縮放）
        ===================================================================== -->
   <div id="pageBox">
     <header class="sticky-stage">
@@ -231,7 +225,7 @@
                 廂型船體壓載水與自由液面效應即時模擬器
               </h1>
               <p class="text-[11px] text-sky-300/80">
-                完全同步《移動貨物對船舶重心影響計算表.xlsx》公式與進位邏輯
+                船體橫剖面（寬 B × 深）與側視縮影（長 L × 深）隨題目尺寸等比例即時縮放
               </p>
             </div>
           </div>
@@ -321,7 +315,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold mono">SECTION 00</span>
-            <h2 class="text-base sm:text-lg font-bold text-white">互動式底線題目欄（點擊金色底線可直接修改數值與艙間）</h2>
+            <h2 class="text-base sm:text-lg font-bold text-white">互動式底線題目欄（修改長、寬、深時上方船體模型同步按比例縮放）</h2>
           </div>
           <span class="text-xs text-sky-300/85">支援輸入「左2」、「2P」、「右1」、「3S」、「右舷艙間」等</span>
         </div>
@@ -364,11 +358,11 @@
           <span class="text-slate-400">快速切換範例：</span>
           <button type="button" onclick="applyPreset('excelDefault')"
             class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold transition">
-            📋 Excel 原題（2艙・右舷泵出一半 → 3.57°）
+            📋 Excel 原題（L=16m, B=18m, D=1.2m → 3.57°）
           </button>
-          <button type="button" onclick="applyPreset('port2of4')"
+          <button type="button" onclick="applyPreset('wideDeep')"
             class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 font-semibold transition">
-            🚢 4艙配置・指定「左2」泵出一半
+            📐 放大水艙尺寸（L=24m, B=24m, D=2.4m 比例放大）
           </button>
           <button type="button" onclick="applyPreset('singleSlack')"
             class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-200 font-semibold transition">
@@ -574,7 +568,7 @@
   </div>
 
   <!-- =====================================================================
-       頁面二：三角形船體（▽ 整艘船本身是三角形稜柱船體，影響船體靜水力 KB, BM, KM）
+       頁面二：三角形船體（▽ 依題目 L_hull, B_deck, D, 吃水 d 等比例縮放）
        ===================================================================== -->
   <div id="pageTriangle" class="hidden">
     <header class="sticky-stage">
@@ -587,7 +581,7 @@
                 三角形船體（▽ V型尖底稜柱船殼）壓載水與橫傾模擬器
               </h1>
               <p class="text-[11px] text-emerald-300/85">
-                船體幾何外型為倒三角形（KB = ⅔d，BM = Bwl² / 6d），內部設有左、右壓載艙
+                三角形船體外殼寬深比（B<sub>deck</sub> : D）與側視船長（L<sub>hull</sub>）依題目尺寸即時按比例縮放
               </p>
             </div>
           </div>
@@ -672,7 +666,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold mono">SECTION 00</span>
-            <h2 class="text-base sm:text-lg font-bold text-white">互動式底線題目欄（三角形船體幾何 + 左右壓載艙配置）</h2>
+            <h2 class="text-base sm:text-lg font-bold text-white">互動式底線題目欄（修改長、寬、深時上方三角形船體同步按比例縮放）</h2>
           </div>
           <span class="text-xs text-emerald-300/85">三角形船體外殼尺寸自動決定 KB、BM 與 KM</span>
         </div>
@@ -715,15 +709,15 @@
           <span class="text-slate-400">快速切換範例：</span>
           <button type="button" onclick="applyTriPreset('default')"
             class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold transition">
-            🔻 三角形船體（右舷艙泵出一半 → 左傾）
+            🔻 標準三角形船體（B=20m, D=10m）
           </button>
-          <button type="button" onclick="applyTriPreset('portPump')"
+          <button type="button" onclick="applyTriPreset('wideBeam')"
             class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 font-semibold transition">
-            🚢 三角形船體（左舷艙泵出四分之三 → 右傾）
+            📐 寬扁型 V 船殼（B=28m, D=8m 比例變寬）
           </button>
-          <button type="button" onclick="applyTriPreset('shallowDraft')"
+          <button type="button" onclick="applyTriPreset('deepV')"
             class="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/40 text-red-200 font-semibold transition">
-            ⚠️ 淺吃水（d = 4.8m → 三角形船體 KM 降低）
+            ⚠️ 深 V 尖窄船殼（B=14m, D=12m 比例變深）
           </button>
         </div>
       </section>
@@ -827,8 +821,8 @@
               </div>
             </div>
             <div class="mt-4 pt-3 border-t border-sky-400/25 text-[11px] text-sky-200/85">
-              <strong>為什麼三角形船體傾斜更大？</strong><br />
-              相同吃水下，三角形船體水線面面積與排水量只有同尺寸廂型船的一半，因此相同自由液面造成的 <span class="mono text-amber-300">G₁Gv</span> 損失加倍！
+              <strong>幾何比例連動提示：</strong><br />
+              修改上方的 <span class="mono text-yellow-300">L<sub>hull</sub>、B<sub>deck</sub>、D、d</span> 時，三角形外殼的寬高比與水線高度會直接按公尺比例縮放！
             </div>
           </div>
         </div>
@@ -845,7 +839,7 @@
       </section>
     </main>
   </div><!-- =====================================================================
-       頁面三：圓柱體船體（◯ 水平圓筒形船殼，KM 恆等於半徑 R）
+       頁面三：圓柱體船體（◯ 依題目 L_hull, D_hull, d 與水艙尺寸等比例縮放）
        ===================================================================== -->
   <div id="pageCircle" class="hidden">
     <header class="sticky-stage">
@@ -858,7 +852,7 @@
                 圓柱體船體（◯ 水平圓筒形船殼）壓載水與橫傾模擬器
               </h1>
               <p class="text-[11px] text-amber-300/85">
-                船體幾何外型為圓柱體（穩心 M 恆位於圓心，KM = R = D/2），內部設有左、右壓載艙
+                圓柱直徑 D<sub>hull</sub>、吃水 d、圓柱長 L<sub>hull</sub> 與內部壓載艙尺寸均依題目按比例縮放
               </p>
             </div>
           </div>
@@ -943,7 +937,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded-md bg-amber-400/20 border border-amber-400/40 text-amber-300 text-xs font-bold mono">SECTION 00</span>
-            <h2 class="text-base sm:text-lg font-bold text-white">互動式底線題目欄（圓柱體船體幾何 + 左右壓載艙配置）</h2>
+            <h2 class="text-base sm:text-lg font-bold text-white">互動式底線題目欄（修改直徑、船長、水艙寬高時上方圓柱船體同步縮放）</h2>
           </div>
           <span class="text-xs text-amber-300/85">圓柱體船體穩心 M 恆位於圓心（KM = D/2）</span>
         </div>
@@ -964,7 +958,7 @@
           公尺、總寬
           <input id="cirQB" type="number" step="0.5" value="14" class="blank-input w-16" oninput="syncCirFromProblem('tank')" />
           公尺、深
-          <input id="cirQH" type="number" step="0.1" value="1.2" class="blank-input w-16" oninput="syncCirFromProblem('tank')" />
+          <input id="cirQH" type="number" step="0.1" value="3.2" class="blank-input w-16" oninput="syncCirFromProblem('tank')" />
           公尺，分隔為
           <input id="cirQTankCount" type="number" min="1" max="4" step="1" value="2" class="blank-input w-12" oninput="syncCirFromProblem('tankCount')" />
           個艙間。若將
@@ -984,15 +978,15 @@
           <span class="text-slate-400">快速切換範例：</span>
           <button type="button" onclick="applyCirPreset('default')"
             class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 font-semibold transition">
-            ⭕ 圓柱體船體（半潛吃水 d = R → 左傾）
+            ⭕ 標準圓柱船體（D=16.4m, 吃水 8.2m）
           </button>
-          <button type="button" onclick="applyCirPreset('portPump')"
+          <button type="button" onclick="applyCirPreset('largeD')"
             class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-200 font-semibold transition">
-            🚢 圓柱體船體（左舷艙泵出一半 → 右傾）
+            📐 大直徑圓柱體（D=22m, d=11m 比例放大）
           </button>
           <button type="button" onclick="applyCirPreset('smallD')"
             class="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-400/40 text-red-200 font-semibold transition">
-            ⚠️ 較小直徑圓柱體（D = 15.4m → KM 降為 7.7m）
+            ⚠️ 較小直徑圓柱體（D=12m, d=6m 比例縮小）
           </button>
         </div>
       </section>
@@ -1226,7 +1220,6 @@
       }
     }
 
-    // 支援滑鼠滾輪在滑桿上直接滾動微調（每次 ±2%）
     function handleSliderWheel(e, type, idx) {
       e.preventDefault();
       const delta = e.deltaY < 0 ? 2 : -2;
@@ -1242,8 +1235,45 @@
       }
     }
 
+    // 繪製右下角「側視比例縮影（長 L × 高度）」
+    function drawLengthProfileBadge(ctx, W, H, L_m, H_m, labelTitle, accentColor) {
+      const boxW = 128, boxH = 54;
+      const x0 = W - boxW - 10, y0 = H - boxH - 8;
+      ctx.save();
+      ctx.fillStyle = 'rgba(4, 15, 22, 0.84)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x0, y0, boxW, boxH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 9px Noto Sans TC';
+      ctx.fillText(labelTitle, x0 + 8, y0 + 13);
+
+      // 依真實 L 與 H 比例縮放側視矩形
+      const maxBarW = 84, maxBarH = 22;
+      const scale = Math.min(maxBarW / Math.max(L_m, 1), maxBarH / Math.max(H_m, 0.5));
+      const drawW = Math.max(18, L_m * scale);
+      const drawH = Math.max(4, H_m * scale);
+      const rx = x0 + 8 + (maxBarW - drawW) / 2;
+      const ry = y0 + 18 + (maxBarH - drawH) / 2;
+
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(rx, ry, drawW, drawH);
+      ctx.strokeRect(rx, ry, drawW, drawH);
+
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 9px JetBrains Mono';
+      ctx.fillText(`L=${L_m}m H=${H_m}m`, x0 + 8, y0 + 49);
+      ctx.restore();
+    }
+
     // =========================================================================
-    // 第一頁：廂型船體（100% 保留原版）
+    // 第一頁：廂型船體（依題目長、寬、深按比例縮放）
     // =========================================================================
     const state = {
       liquidName: '海水', density: 1.025, dispInitial: 10000, km: 8.2, kg: 7.4,
@@ -1313,9 +1343,9 @@
       state.dispInitial = parseFloat(document.getElementById('qDisp').value) || 10000;
       state.km = parseFloat(document.getElementById('qKm').value) || 8.2;
       state.kg = parseFloat(document.getElementById('qKg').value) || 7.4;
-      state.tankLength = parseFloat(document.getElementById('qLength').value) || 16;
-      state.totalBreadth = parseFloat(document.getElementById('qBreadth').value) || 18;
-      state.tankDepth = parseFloat(document.getElementById('qDepth').value) || 1.2;
+      state.tankLength = Math.max(1, parseFloat(document.getElementById('qLength').value) || 16);
+      state.totalBreadth = Math.max(2, parseFloat(document.getElementById('qBreadth').value) || 18);
+      state.tankDepth = Math.max(0.2, parseFloat(document.getElementById('qDepth').value) || 1.2);
 
       if (source === 'bulkheads') {
         const bh = Math.max(0, Math.min(5, parseInt(document.getElementById('qBulkheads').value, 10) || 0));
@@ -1442,12 +1472,15 @@
 
     function applyPreset(type) {
       if (type === 'excelDefault') {
+        document.getElementById('qLength').value = '16'; document.getElementById('qBreadth').value = '18'; document.getElementById('qDepth').value = '1.2';
         document.getElementById('qBulkheads').value = '1'; document.getElementById('qTankCount').value = '2';
         document.getElementById('qTargetTank').value = '右舷艙間'; document.getElementById('qFraction').value = '一半';
-      } else if (type === 'port2of4') {
-        document.getElementById('qBulkheads').value = '3'; document.getElementById('qTankCount').value = '4';
-        document.getElementById('qTargetTank').value = '左2'; document.getElementById('qFraction').value = '一半';
+      } else if (type === 'wideDeep') {
+        document.getElementById('qLength').value = '24'; document.getElementById('qBreadth').value = '26'; document.getElementById('qDepth').value = '2.8';
+        document.getElementById('qBulkheads').value = '1'; document.getElementById('qTankCount').value = '2';
+        document.getElementById('qTargetTank').value = '右舷艙間'; document.getElementById('qFraction').value = '一半';
       } else if (type === 'singleSlack') {
+        document.getElementById('qLength').value = '16'; document.getElementById('qBreadth').value = '18'; document.getElementById('qDepth').value = '1.2';
         document.getElementById('qBulkheads').value = '0'; document.getElementById('qTankCount').value = '1';
         document.getElementById('qTargetTank').value = '中央艙'; document.getElementById('qFraction').value = '一半';
       }
@@ -1484,15 +1517,24 @@
       for (let x = 0; x <= W; x += 12) ctx.lineTo(x, waterY + Math.sin(x * 0.025 + state.wavePhase) * 3);
       ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = 'rgba(14, 116, 144, 0.35)'; ctx.fill();
 
+      // 依題目真實寬度 B (m) 與 船深/水艙深 D (m) 按統一比例尺換算像素
+      const maxHullPxW = Math.min(W * 0.72, 420);
+      const maxHullPxH = Math.min(H * 0.58, 150);
+      const hullDepthM = Math.max(state.km * 1.15, state.tankDepth * 2.2, 8.5);
+      const pxPerMeter = Math.min(maxHullPxW / Math.max(state.totalBreadth, 8), maxHullPxH / hullDepthM);
+
+      const hullW = state.totalBreadth * pxPerMeter;
+      const hullH = hullDepthM * pxPerMeter;
+      const tankH = Math.min(hullH * 0.75, state.tankDepth * pxPerMeter);
+
       const cx = W * 0.5, cy = waterY - 8, rad = (state.visualAngleDeg * Math.PI) / 180;
       ctx.save(); ctx.translate(cx, cy); ctx.rotate(rad);
 
-      const hullW = Math.min(W * 0.62, 340), hullH = Math.min(H * 0.55, 130);
-      const keelY = hullH * 0.42, deckY = -hullH * 0.58;
+      const keelY = hullH * 0.44, deckY = keelY - hullH;
       ctx.fillStyle = '#0f2936'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.rect(-hullW / 2, deckY, hullW, hullH); ctx.fill(); ctx.stroke();
 
-      const tankH = hullH * 0.34, tankTopY = keelY - tankH, count = state.tanks.length || 2, cellW = hullW / count;
+      const tankTopY = keelY - tankH, count = state.tanks.length || 2, cellW = hullW / count;
       state.tanks.forEach((t, idx) => {
         const x0 = -hullW / 2 + idx * cellW, fillH = tankH * t.fillPct;
         if (fillH > 0.5) {
@@ -1513,10 +1555,17 @@
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(-hullW / 2, tankTopY); ctx.lineTo(hullW / 2, tankTopY); ctx.stroke();
 
-      const scaleY = hullH / 10, gY = keelY - state.KG * scaleY * 0.7;
-      const gvY = gY - (state.calc.GG1 + state.calc.G1Gv) * scaleY * 3;
-      const gvX = state.heelSign * state.calc.G2GvRounded * hullW * 0.8;
-      const mY = keelY - state.KM * scaleY * 0.7;
+      // 標示真實尺寸標尺（寬 B × 水艙深 D）
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 10px JetBrains Mono';
+      ctx.fillText(`B=${state.totalBreadth}m`, -24, keelY + 13);
+      ctx.fillStyle = '#facc15';
+      ctx.fillText(`D=${state.tankDepth}m`, hullW / 2 + 6, keelY - tankH / 2 + 3);
+
+      const gY = keelY - state.KG * pxPerMeter;
+      const gvY = gY - (state.calc.GG1 + state.calc.G1Gv) * pxPerMeter * 3.5;
+      const gvX = state.heelSign * state.calc.G2GvRounded * pxPerMeter * 12;
+      const mY = keelY - state.KM * pxPerMeter;
 
       if (state.layers.showG) {
         ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, gY, 4, 0, Math.PI * 2); ctx.fill();
@@ -1529,12 +1578,15 @@
         ctx.font = 'bold 11px JetBrains Mono'; ctx.fillText('M', 6, mY + 3);
       }
       ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px Noto Sans TC';
-      ctx.fillText('左舷 (P)', -hullW / 2 + 6, deckY - 6); ctx.fillText('右舷 (S)', hullW / 2 - 48, deckY - 6);
+      ctx.fillText('左舷 (P)', -hullW / 2 + 4, deckY - 6); ctx.fillText('右舷 (S)', hullW / 2 - 46, deckY - 6);
       ctx.restore();
+
+      // 右下角側視比例縮影（壓載水艙長 L × 深 D）
+      drawLengthProfileBadge(ctx, W, H, state.tankLength, state.tankDepth, '壓載艙側視 (L×D)', '#38bdf8');
     }
 
     // =========================================================================
-    // 第二頁：三角形船體（▽ V型尖底稜柱船殼，靜水力 KB = 2/3 d, BM = Bwl² / 6d）
+    // 第二頁：三角形船體（▽ 依題目 L_hull, B_deck, D, 吃水 d 等比例縮放）
     // =========================================================================
     const triState = {
       hullL: 80, hullB: 20, hullD: 10, draft: 6.3, d1: 1.025, kg: 7.4,
@@ -1552,16 +1604,16 @@
     }
 
     function syncTriFromProblem(source) {
-      triState.hullL = parseFloat(document.getElementById('triHullL').value) || 80;
-      triState.hullB = parseFloat(document.getElementById('triHullB').value) || 20;
-      triState.hullD = parseFloat(document.getElementById('triHullD').value) || 10;
-      triState.draft = Math.min(triState.hullD, parseFloat(document.getElementById('triHullDraft').value) || 6.3);
+      triState.hullL = Math.max(10, parseFloat(document.getElementById('triHullL').value) || 80);
+      triState.hullB = Math.max(4, parseFloat(document.getElementById('triHullB').value) || 20);
+      triState.hullD = Math.max(3, parseFloat(document.getElementById('triHullD').value) || 10);
+      triState.draft = Math.min(triState.hullD * 0.98, Math.max(1, parseFloat(document.getElementById('triHullDraft').value) || 6.3));
       triState.d1 = parseFloat(document.getElementById('triQD1').value) || 1.025;
       triState.kg = parseFloat(document.getElementById('triQKg').value) || 7.4;
 
-      triState.tankL = parseFloat(document.getElementById('triQL').value) || 16;
-      triState.tankB = parseFloat(document.getElementById('triQB').value) || 18;
-      triState.tankH = parseFloat(document.getElementById('triQH').value) || 1.2;
+      triState.tankL = Math.max(1, parseFloat(document.getElementById('triQL').value) || 16);
+      triState.tankB = Math.max(1, parseFloat(document.getElementById('triQB').value) || 18);
+      triState.tankH = Math.max(0.2, parseFloat(document.getElementById('triQH').value) || 1.2);
       triState.tankCount = Math.max(1, Math.min(4, parseInt(document.getElementById('triQTankCount').value, 10) || 2));
 
       const Bwl = triState.hullB * (triState.draft / triState.hullD);
@@ -1721,17 +1773,17 @@
 
     function applyTriPreset(type) {
       if (type === 'default') {
-        document.getElementById('triHullDraft').value = '6.3';
-        document.getElementById('triQTargetTank').value = '右舷艙間';
-        document.getElementById('triQFraction').value = '一半';
-      } else if (type === 'portPump') {
-        document.getElementById('triHullDraft').value = '6.3';
-        document.getElementById('triQTargetTank').value = '左舷艙間';
-        document.getElementById('triQFraction').value = '四分之三';
-      } else if (type === 'shallowDraft') {
-        document.getElementById('triHullDraft').value = '5.2';
-        document.getElementById('triQTargetTank').value = '右舷艙間';
-        document.getElementById('triQFraction').value = '一半';
+        document.getElementById('triHullL').value = '80'; document.getElementById('triHullB').value = '20';
+        document.getElementById('triHullD').value = '10'; document.getElementById('triHullDraft').value = '6.3';
+        document.getElementById('triQTargetTank').value = '右舷艙間'; document.getElementById('triQFraction').value = '一半';
+      } else if (type === 'wideBeam') {
+        document.getElementById('triHullL').value = '90'; document.getElementById('triHullB').value = '28';
+        document.getElementById('triHullD').value = '8'; document.getElementById('triHullDraft').value = '5.2';
+        document.getElementById('triQTargetTank').value = '右舷艙間'; document.getElementById('triQFraction').value = '一半';
+      } else if (type === 'deepV') {
+        document.getElementById('triHullL').value = '70'; document.getElementById('triHullB').value = '14';
+        document.getElementById('triHullD').value = '12'; document.getElementById('triHullDraft').value = '7.8';
+        document.getElementById('triQTargetTank').value = '右舷艙間'; document.getElementById('triQFraction').value = '一半';
       }
       syncTriFromProblem('preset');
     }
@@ -1754,10 +1806,15 @@
       for (let x = 0; x <= W; x += 12) ctx.lineTo(x, waterY + Math.sin(x * 0.025 + state.wavePhase) * 3);
       ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = 'rgba(14, 116, 144, 0.35)'; ctx.fill();
 
-      const deckW = Math.min(W * 0.66, 360);
-      const hullH = Math.min(H * 0.64, 154);
-      const draftRatio = Math.min(0.95, Math.max(0.2, triState.draft / triState.hullD));
-      const keelY = waterY + hullH * draftRatio - 4;
+      // 依題目真實 B_deck (m) 與 D (m) 按統一比例尺換算像素
+      const maxDeckPxW = Math.min(W * 0.72, 420);
+      const maxHullPxH = Math.min(H * 0.65, 165);
+      const pxPerMeter = Math.min(maxDeckPxW / Math.max(triState.hullB, 6), maxHullPxH / Math.max(triState.hullD, 4));
+
+      const deckW = triState.hullB * pxPerMeter;
+      const hullH = triState.hullD * pxPerMeter;
+      const draftPx = triState.draft * pxPerMeter;
+      const keelY = waterY + draftPx - 4;
       const deckY = keelY - hullH;
 
       const cx = W * 0.5, cy = waterY - 4, rad = (triState.visualAngleDeg * Math.PI) / 180;
@@ -1777,9 +1834,11 @@
       ctx.fill();
       ctx.stroke();
 
-      const tankTopY = relKeelY - hullH * 0.48;
+      // 內部壓載水艙依題目設定的 B_tank / H_tank 按比例繪製，且直接貼齊底部尖端
+      const tankTopRatio = Math.min(0.85, Math.max(0.25, (triState.tankB / triState.hullB) * 0.55));
+      const tankTopY = relKeelY - hullH * tankTopRatio;
       const tankBotY = relKeelY;
-      const topHalfW = (deckW / 2) * 0.48;
+      const topHalfW = (deckW / 2) * tankTopRatio;
       const count = triState.tanks.length || 2;
 
       ctx.save();
@@ -1814,11 +1873,15 @@
       ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.moveTo(-topHalfW, tankTopY); ctx.lineTo(topHalfW, tankTopY); ctx.stroke();
 
-      const scaleY = hullH / triState.hullD;
-      const gY = relKeelY - triState.kg * scaleY;
-      const gvY = gY - (triState.calc.GG1 + triState.calc.G1Gv) * scaleY * 2.5;
-      const gvX = triState.heelSign * roundExcel(triState.calc.G2Gv, 3) * deckW * 0.8;
-      const mY = relKeelY - triState.calc.km * scaleY;
+      // 尺寸標示
+      ctx.fillStyle = '#1ee396';
+      ctx.font = 'bold 10px JetBrains Mono';
+      ctx.fillText(`B=${triState.hullB}m / D=${triState.hullD}m`, -46, relDeckY - 6);
+
+      const gY = relKeelY - triState.kg * pxPerMeter;
+      const gvY = gY - (triState.calc.GG1 + triState.calc.G1Gv) * pxPerMeter * 2.5;
+      const gvX = triState.heelSign * roundExcel(triState.calc.G2Gv, 3) * pxPerMeter * 12;
+      const mY = relKeelY - triState.calc.km * pxPerMeter;
 
       if (triState.layers.showG) {
         ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, gY, 4, 0, Math.PI * 2); ctx.fill();
@@ -1832,17 +1895,20 @@
       }
 
       ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 11px Noto Sans TC';
-      ctx.fillText('左舷 (P)', -deckW / 2 + 4, relDeckY - 6);
-      ctx.fillText('右舷 (S)', deckW / 2 - 46, relDeckY - 6);
+      ctx.fillText('左舷 (P)', -deckW / 2 - 42, relDeckY + 4);
+      ctx.fillText('右舷 (S)', deckW / 2 + 6, relDeckY + 4);
       ctx.restore();
+
+      // 右下角側視比例縮影（船長 L_hull × 船深 D）
+      drawLengthProfileBadge(ctx, W, H, triState.hullL, triState.hullD, '船體側視 (L×D)', '#1ee396');
     }
 
     // =========================================================================
-    // 第三頁：圓柱體船體（◯ 水平圓筒形船殼，KM 恆等於半徑 R）
+    // 第三頁：圓柱體船體（◯ 依題目 L_hull, D_hull, d 與水艙尺寸等比例縮放）
     // =========================================================================
     const cirState = {
       hullL: 60, hullD: 16.4, draft: 8.2, d1: 1.025, kg: 7.4,
-      tankL: 16, tankB: 14, tankH: 1.2, tankCount: 2,
+      tankL: 16, tankB: 14, tankH: 3.2, tankCount: 2,
       tanks: [], heelSign: -1, visualAngleDeg: -3.31,
       layers: { showG: true, showM: true, showFSM: true },
       calc: { bwl: 16.4, km: 8.2, origGM: 0.8, GG1: 0.07, G2Gv: 0.038, FSM: 468.77, G1Gv: 0.073, newGM: 0.657, thetaDeg: 3.31, W_final: 6425.27, w: 68.88 }
@@ -1856,15 +1922,15 @@
     }
 
     function syncCirFromProblem() {
-      cirState.hullL = parseFloat(document.getElementById('cirHullL').value) || 60;
-      cirState.hullD = parseFloat(document.getElementById('cirHullD').value) || 16.4;
+      cirState.hullL = Math.max(10, parseFloat(document.getElementById('cirHullL').value) || 60);
+      cirState.hullD = Math.max(4, parseFloat(document.getElementById('cirHullD').value) || 16.4);
       cirState.draft = Math.min(cirState.hullD * 0.95, Math.max(1.0, parseFloat(document.getElementById('cirHullDraft').value) || 8.2));
       cirState.d1 = parseFloat(document.getElementById('cirQD1').value) || 1.025;
       cirState.kg = parseFloat(document.getElementById('cirQKg').value) || 7.4;
 
-      cirState.tankL = parseFloat(document.getElementById('cirQL').value) || 16;
-      cirState.tankB = parseFloat(document.getElementById('cirQB').value) || 14;
-      cirState.tankH = parseFloat(document.getElementById('cirQH').value) || 1.2;
+      cirState.tankL = Math.max(1, parseFloat(document.getElementById('cirQL').value) || 16);
+      cirState.tankB = Math.max(1, parseFloat(document.getElementById('cirQB').value) || 14);
+      cirState.tankH = Math.max(0.2, parseFloat(document.getElementById('cirQH').value) || 3.2);
       cirState.tankCount = Math.max(1, Math.min(4, parseInt(document.getElementById('cirQTankCount').value, 10) || 2));
 
       const R = cirState.hullD / 2;
@@ -2025,20 +2091,17 @@
 
     function applyCirPreset(type) {
       if (type === 'default') {
-        document.getElementById('cirHullD').value = '16.4';
-        document.getElementById('cirHullDraft').value = '8.2';
-        document.getElementById('cirQTargetTank').value = '右舷艙間';
-        document.getElementById('cirQFraction').value = '一半';
-      } else if (type === 'portPump') {
-        document.getElementById('cirHullD').value = '16.4';
-        document.getElementById('cirHullDraft').value = '8.2';
-        document.getElementById('cirQTargetTank').value = '左舷艙間';
-        document.getElementById('cirQFraction').value = '一半';
+        document.getElementById('cirHullL').value = '60'; document.getElementById('cirHullD').value = '16.4';
+        document.getElementById('cirHullDraft').value = '8.2'; document.getElementById('cirQH').value = '3.2';
+        document.getElementById('cirQTargetTank').value = '右舷艙間'; document.getElementById('cirQFraction').value = '一半';
+      } else if (type === 'largeD') {
+        document.getElementById('cirHullL').value = '80'; document.getElementById('cirHullD').value = '22.0';
+        document.getElementById('cirHullDraft').value = '11.0'; document.getElementById('cirQH').value = '4.5';
+        document.getElementById('cirQTargetTank').value = '右舷艙間'; document.getElementById('cirQFraction').value = '一半';
       } else if (type === 'smallD') {
-        document.getElementById('cirHullD').value = '15.4';
-        document.getElementById('cirHullDraft').value = '7.7';
-        document.getElementById('cirQTargetTank').value = '右舷艙間';
-        document.getElementById('cirQFraction').value = '一半';
+        document.getElementById('cirHullL').value = '45'; document.getElementById('cirHullD').value = '12.0';
+        document.getElementById('cirHullDraft').value = '6.0'; document.getElementById('cirQH').value = '2.4';
+        document.getElementById('cirQTargetTank').value = '右舷艙間'; document.getElementById('cirQFraction').value = '一半';
       }
       syncCirFromProblem();
     }
@@ -2061,9 +2124,12 @@
       for (let x = 0; x <= W; x += 12) ctx.lineTo(x, waterY + Math.sin(x * 0.025 + state.wavePhase) * 3);
       ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = 'rgba(14, 116, 144, 0.35)'; ctx.fill();
 
-      const R = Math.min(H * 0.36, 86);
-      const draftRatio = Math.min(0.95, Math.max(0.15, cirState.draft / cirState.hullD));
-      const keelY = waterY + (R * 2) * draftRatio - 4;
+      // 依題目真實直徑 D_hull (m) 與基準比例尺縮放圓柱外徑
+      const maxDiamPx = Math.min(H * 0.78, 195);
+      const pxPerMeter = Math.min(maxDiamPx / Math.max(cirState.hullD, 6), 11.5);
+      const R = (cirState.hullD * pxPerMeter) / 2;
+      const draftPx = cirState.draft * pxPerMeter;
+      const keelY = waterY + draftPx - 4;
       const centerY = keelY - R;
       const cx = W * 0.5, rad = (cirState.visualAngleDeg * Math.PI) / 180;
 
@@ -2079,7 +2145,9 @@
       ctx.fill();
       ctx.stroke();
 
-      const tankTopY = R * 0.15;
+      // 內部壓載水艙深度依題目 cirState.tankH (m) 按真實比例換算，從最底部 R 往上畫
+      const tankH = Math.min(R * 1.4, Math.max(8, cirState.tankH * pxPerMeter));
+      const tankTopY = R - tankH;
       const tankBotY = R;
       const count = cirState.tanks.length || 2;
 
@@ -2090,7 +2158,6 @@
 
       const chordHalf = Math.sqrt(Math.max(0, R * R - tankTopY * tankTopY));
       const cellW = (chordHalf * 2) / count;
-      const tankH = tankBotY - tankTopY;
 
       cirState.tanks.forEach((t, idx) => {
         const x0 = -chordHalf + idx * cellW;
@@ -2114,10 +2181,14 @@
       ctx.beginPath(); ctx.moveTo(-R, tankTopY); ctx.lineTo(R, tankTopY); ctx.stroke();
       ctx.restore();
 
-      const scaleY = (R * 2) / cirState.hullD;
-      const gY = R - cirState.kg * scaleY;
-      const gvY = gY - (cirState.calc.GG1 + cirState.calc.G1Gv) * scaleY * 2.5;
-      const gvX = cirState.heelSign * roundExcel(cirState.calc.G2Gv, 3) * (R * 2) * 0.8;
+      // 標示真實直徑 D_hull
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 10px JetBrains Mono';
+      ctx.fillText(`D=${cirState.hullD}m`, -26, -R - 6);
+
+      const gY = R - cirState.kg * pxPerMeter;
+      const gvY = gY - (cirState.calc.GG1 + cirState.calc.G1Gv) * pxPerMeter * 2.5;
+      const gvX = cirState.heelSign * roundExcel(cirState.calc.G2Gv, 3) * pxPerMeter * 12;
       const mY = 0;
 
       if (cirState.layers.showG) {
@@ -2135,6 +2206,9 @@
       ctx.fillText('左舷 (P)', -R - 46, -R * 0.45);
       ctx.fillText('右舷 (S)', R + 6, -R * 0.45);
       ctx.restore();
+
+      // 右下角側視比例縮影（圓柱船長 L_hull × 直徑 D_hull）
+      drawLengthProfileBadge(ctx, W, H, cirState.hullL, cirState.hullD, '圓柱側視 (L×D)', '#facc15');
     }
 
     // =========================================================================
