@@ -215,7 +215,7 @@
         <span class="text-lg sm:text-xl">🚢</span>
         <div>
           <div class="text-xs sm:text-sm font-black text-white tracking-wide">多船型壓載水與自由液面效應即時模擬器</div>
-          <div class="text-[10px] text-sky-300/85 hidden sm:block">置頂釘選 3D 透視版 ｜ 貨艙＋壓載艙雙重自由液面精算 ＋ 1:1 正圓鎖定</div>
+          <div class="text-[10px] text-sky-300/85 hidden sm:block">置頂釘選 3D 透視版 ｜ 三角形三角柱水艙 ＋ LNG 獨立球槽調控 ＋ 1:1 正圓鎖定</div>
         </div>
       </div>
 
@@ -289,7 +289,7 @@
 
             <div class="absolute bottom-2 left-2 right-2 pointer-events-none flex flex-wrap items-center justify-between gap-2 z-10">
               <div class="px-2 py-1 rounded-md text-[10px] font-bold bg-slate-950/85 border border-slate-600 text-slate-200">
-                <span class="text-red-400">● 左舷(1P)</span> / <span class="text-emerald-400">● 右舷(1S)</span> ｜ 滿艙亮藍 / 半滿琥珀金＋黃環
+                <span class="text-red-400">● 左舷(Port)</span> / <span class="text-emerald-400">● 右舷(Stbd)</span> ｜ 滿艙亮藍 / 半滿琥珀金＋黃環
               </div>
               <div class="flex items-center gap-1.5 text-[11px] font-bold mono">
                 <span class="px-2 py-0.5 rounded bg-slate-950/90 border border-sky-400/40 text-sky-200">Δ: <span id="boxPillDisp">5817.9t</span></span>
@@ -331,9 +331,14 @@
             <input id="boxQ_d" type="number" step="0.1" value="6.0" class="blank-input w-14" oninput="syncBoxFromInputs()" />
             m（海水密度 d₀ =
             <input id="boxQ_d2" type="number" step="0.001" value="1.025" class="blank-input w-16" oninput="syncBoxFromInputs()" />
-            t/m³），雙艙滿載時初始重心高 KG₀ =
+            t/m³），滿艙基準重心高 KG₀ =
             <input id="boxQ_KG" type="number" step="0.1" value="5.0" class="blank-input w-14" oninput="syncBoxFromInputs()" />
-            m。船底對稱配置左右 2 個壓載水艙（艙內液體密度 d₁ =
+            m。船底對稱配置
+            <select id="boxQ_tankCount" class="blank-input" onchange="syncBoxFromInputs()">
+              <option value="2" selected>2 個（左1 / 右1）</option>
+              <option value="4">4 個（左2 / 右2）</option>
+            </select>
+            方形壓載水艙（艙內液體密度 d₁ =
             <input id="boxQ_d1" type="number" step="0.001" value="1.025" class="blank-input w-16" oninput="syncBoxFromInputs()" />
             t/m³），單艙長 l =
             <input id="boxQ_tl" type="number" step="0.5" value="18" class="blank-input w-14" oninput="syncBoxFromInputs()" />
@@ -411,17 +416,17 @@
               <tr id="boxRow_NewGM" class="excel-result-green">
                 <td class="py-2.5 px-3">新定傾高度 GM_new (m)</td>
                 <td class="py-2.5 px-3 mono text-xs">= KM − KG_new − FSM/Δ</td>
-                <td class="py-2.5 px-3 text-right mono text-base" id="boxOut_NewGM">1.377 m</td>
+                <td class="py-2.5 px-3 text-right excel-link-green text-base" id="boxOut_NewGM">1.377 m</td>
               </tr>
               <tr class="excel-result-green">
                 <td class="py-2.5 px-3">橫傾力臂與正切 tan θ</td>
                 <td class="py-2.5 px-3 mono text-xs">= |Σ(wᵢ·dhᵢ)| / (Δ · GM_new)</td>
-                <td class="py-2.5 px-3 text-right mono text-base" id="boxOut_Tan">0.06088</td>
+                <td class="py-2.5 px-3 text-right excel-link-green text-base" id="boxOut_Tan">0.06088</td>
               </tr>
               <tr id="boxRow_Theta" class="excel-result-green">
                 <td class="py-3 px-3 text-base">最終船舶橫傾角 θ</td>
                 <td class="py-3 px-3 mono text-xs">= DEGREES(ATAN(tan θ))</td>
-                <td class="py-3 px-3 text-right mono text-xl text-emerald-900" id="boxOut_Theta">3.48° (左傾)</td>
+                <td class="py-3 px-3 text-right excel-link-green text-xl" id="boxOut_Theta">3.48° (左傾)</td>
               </tr>
             </tbody>
           </table>
@@ -430,7 +435,7 @@
     </div>
 
     <!-- ===================================================================
-         分頁 2：三角形船體（Triangular Prism: Aw = 0.5*L*B, KB = d/2, BM = B²/24d）
+         分頁 2：三角形船體（Triangular Prism Hull + Triangular Prism Ballast Tanks）
          =================================================================== -->
     <div id="pageTriangle" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <div class="lg:col-span-12 pinned-stage-wrapper" id="triLeftCol">
@@ -438,8 +443,8 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded bg-emerald-500/25 border border-emerald-400/50 text-emerald-200 text-[11px] font-extrabold">📌 置頂同步視窗</span>
-              <h2 class="text-xs sm:text-sm font-extrabold text-white">🔻 三角形船體（Triangular Prism）3D 透視模型</h2>
-              <span class="text-[11px] text-emerald-300/80 hidden md:inline">Aw = 0.5·L·B ｜ KB = d/2 ｜ BM = B² / (24d)</span>
+              <h2 class="text-xs sm:text-sm font-extrabold text-white">🔻 三角形船體（立體三角柱船殼 ＋ 三角形壓載水艙）3D 透視模型</h2>
+              <span class="text-[11px] text-emerald-300/80 hidden md:inline">船體 BM = B²/(24d) ｜ 三角水艙 i = (lₜ·bₜ³)/36 ｜ tcg = ±bₜ/3</span>
             </div>
             <div id="triAlarmBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold border bg-emerald-500/15 border-emerald-400/40 text-emerald-300">
               正常：未達 5°
@@ -452,24 +457,24 @@
                 <button type="button" onclick="set3DCameraView('triangle', 'iso')" class="px-2 py-1 rounded-md text-[11px] font-bold bg-emerald-500/45 hover:bg-emerald-500/65 border border-emerald-300/70 text-white backdrop-blur-sm">🎥 3D 立體</button>
                 <button type="button" onclick="set3DCameraView('triangle', 'bow')" class="px-2 py-1 rounded-md text-[11px] font-bold bg-slate-900/85 hover:bg-slate-800 border border-slate-500 text-slate-100 backdrop-blur-sm">👁️ 船艏(橫傾)</button>
                 <button type="button" onclick="set3DCameraView('triangle', 'side')" class="px-2 py-1 rounded-md text-[11px] font-bold bg-slate-900/85 hover:bg-slate-800 border border-slate-500 text-slate-100 backdrop-blur-sm">⛵ 側面</button>
-                <button type="button" onclick="set3DCameraView('triangle', 'top')" class="px-2 py-1 rounded-md text-[11px] font-bold bg-amber-500/45 hover:bg-amber-500/65 border border-amber-300/70 text-white backdrop-blur-sm">🦅 俯視</button>
+                <button type="button" onclick="set3DCameraView('triangle', 'top')" class="px-2 py-1 rounded-md text-[11px] font-bold bg-amber-500/45 hover:bg-amber-500/65 border border-amber-300/70 text-white backdrop-blur-sm">🦅 俯視(看三角水艙)</button>
                 <button type="button" id="triOceanBtn" onclick="toggleOceanVisibility('triangle')" class="px-2 py-1 rounded-md text-[11px] font-bold bg-cyan-950/90 hover:bg-cyan-900 border border-cyan-400/60 text-cyan-200 backdrop-blur-sm">🌊 海面：開</button>
               </div>
 
               <div class="shrink-0 px-2.5 py-1 rounded-xl bg-slate-950/85 border border-emerald-400/45 text-right backdrop-blur-sm">
                 <div class="text-[10px] text-slate-400">即時橫傾角 θ</div>
-                <div id="triHudHeel" class="text-xs sm:text-sm font-extrabold text-amber-300 mono">左傾 3.89° (Port)</div>
+                <div id="triHudHeel" class="text-xs sm:text-sm font-extrabold text-amber-300 mono">左傾 3.55° (Port)</div>
               </div>
             </div>
 
             <div class="absolute bottom-2 left-2 right-2 pointer-events-none flex flex-wrap items-center justify-between gap-2 z-10">
               <div class="px-2 py-1 rounded-md text-[10px] font-bold bg-slate-950/85 border border-slate-600 text-slate-200">
-                船艏尖角(＋Z) / 船艉寬邊 B(−Z) ｜ 滿艙亮藍 / 半滿琥珀金＋黃環
+                左右對稱直角三角柱水艙（貼合船殼斜邊與中線隔艙壁） ｜ 半滿顯示三角形黃框
               </div>
               <div class="flex items-center gap-1.5 text-[11px] font-bold mono">
-                <span class="px-2 py-0.5 rounded bg-slate-950/90 border border-sky-400/40 text-sky-200">Δ: <span id="triPillDisp">3612.5t</span></span>
+                <span class="px-2 py-0.5 rounded bg-slate-950/90 border border-sky-400/40 text-sky-200">Δ: <span id="triPillDisp">3638.4t</span></span>
                 <span class="px-2 py-0.5 rounded bg-slate-950/90 border border-emerald-400/40 text-emerald-300">KM: <span id="triPillKm">7.000m</span></span>
-                <span class="px-2 py-0.5 rounded bg-slate-950/90 border border-amber-400/40 text-amber-300">GM_new: <span id="triPillNewGm">1.340m</span></span>
+                <span class="px-2 py-0.5 rounded bg-slate-950/90 border border-amber-400/40 text-amber-300">GM_new: <span id="triPillNewGm">1.378m</span></span>
               </div>
             </div>
           </div>
@@ -479,7 +484,7 @@
       <div class="lg:col-span-12 space-y-4" id="triRightCol">
         <div class="rounded-2xl bg-[#0b2030]/95 border border-emerald-400/30 p-4 shadow-xl space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="text-sm font-bold text-white">三角形船體預設情境與即時水位滑桿</h3>
+            <h3 class="text-sm font-bold text-white">三角形壓載水艙預設情境與即時水位滑桿（點擊上方「🦅 俯視」可清晰觀察三角水艙）</h3>
             <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
               <button type="button" onclick="applyTriPreset('A')" class="px-2.5 py-1 rounded bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-sky-200 font-bold">情境 A：全滿正浮 (0°)</button>
               <button type="button" onclick="applyTriPreset('B')" class="px-2.5 py-1 rounded bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 font-bold">情境 B：右舷 50% (FSM+橫傾)</button>
@@ -492,7 +497,7 @@
         <section class="rounded-2xl bg-[#0b2030]/95 border border-emerald-400/30 p-4 shadow-xl">
           <div class="flex items-center justify-between mb-2">
             <span class="px-2 py-0.5 rounded bg-emerald-400/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold mono">互動式底線題目欄</span>
-            <span class="text-xs text-slate-400">垂直三角柱：Aw = 0.5·L·B，BM = B² / 24d</span>
+            <span class="text-xs text-slate-400">三角水艙：At = 0.5·lₜ·bₜ，tcg = ±bₜ/3，i = lₜ·bₜ³/36</span>
           </div>
           <div class="rounded-xl bg-slate-950/80 border border-slate-700/80 p-3.5 text-xs sm:text-sm leading-loose text-slate-100">
             某<strong>三角形船體（垂直三角柱）</strong>船長 L =
@@ -505,27 +510,30 @@
             <input id="triQ_d" type="number" step="0.1" value="6.0" class="blank-input w-14" oninput="syncTriFromInputs()" />
             m（海水密度 d₀ =
             <input id="triQ_d2" type="number" step="0.001" value="1.025" class="blank-input w-16" oninput="syncTriFromInputs()" />
-            t/m³），雙艙滿載時初始重心高 KG₀ =
+            t/m³），滿艙基準重心高 KG₀ =
             <input id="triQ_KG" type="number" step="0.1" value="5.5" class="blank-input w-14" oninput="syncTriFromInputs()" />
-            m。船底對稱配置左右 2 個方形壓載水艙（艙內液體密度 d₁ =
+            m。船底依中線隔艙壁對稱配置
+            <select id="triQ_tankCount" class="blank-input" onchange="syncTriFromInputs()">
+              <option value="2" selected>2 座（左1 / 右1）</option>
+              <option value="4">4 座（左2 / 右2）</option>
+            </select>
+            <strong>立體三角形壓載水艙</strong>（艙內液體密度 d₁ =
             <input id="triQ_d1" type="number" step="0.001" value="1.025" class="blank-input w-16" oninput="syncTriFromInputs()" />
-            t/m³），單艙長 l =
-            <input id="triQ_tl" type="number" step="0.5" value="14" class="blank-input w-14" oninput="syncTriFromInputs()" />
-            m、單艙寬 b =
-            <input id="triQ_tb" type="number" step="0.5" value="6" class="blank-input w-14" oninput="syncTriFromInputs()" />
-            m、高 h =
-            <input id="triQ_th" type="number" step="0.1" value="1.8" class="blank-input w-14" oninput="syncTriFromInputs()" />
-            m，水艙中心橫向距 tcg = ±
-            <input id="triQ_tcg" type="number" step="0.2" value="4.3" class="blank-input w-14" oninput="syncTriFromInputs()" />
+            t/m³），單艙縱長 lₜ =
+            <input id="triQ_tl" type="number" step="0.5" value="24" class="blank-input w-14" oninput="syncTriFromInputs()" />
+            m、單艙船艉寬邊 bₜ =
+            <input id="triQ_tb" type="number" step="0.5" value="9.0" class="blank-input w-14" oninput="syncTriFromInputs()" />
+            m、水艙高 hₜ =
+            <input id="triQ_th" type="number" step="0.1" value="2.0" class="blank-input w-14" oninput="syncTriFromInputs()" />
             m，滿艙垂直重心 vcg =
-            <input id="triQ_vcg" type="number" step="0.1" value="0.9" class="blank-input w-14" oninput="syncTriFromInputs()" />
-            m。
+            <input id="triQ_vcg" type="number" step="0.1" value="1.0" class="blank-input w-14" oninput="syncTriFromInputs()" />
+            m（三角形形心距中線 tcg = ±bₜ/3 = ±<span id="triQ_tcgDisplay" class="text-emerald-300 font-bold mono">3.00</span> m）。
           </div>
         </section>
 
         <section class="excel-sheet">
           <div class="bg-slate-800 text-white px-4 py-2.5 flex items-center justify-between">
-            <span class="text-xs sm:text-sm font-extrabold">📊 三角形船體靜水力與橫傾計算表（Excel 三色公式規範）</span>
+            <span class="text-xs sm:text-sm font-extrabold">📊 三角形船體與三角形壓載水艙計算表（Excel 三色公式規範）</span>
             <span class="text-[11px] text-slate-300">藍字：輸入常數 ｜ 黑字：同表公式 ｜ 綠字：跨表結果</span>
           </div>
           <table class="w-full text-xs sm:text-sm border-collapse">
@@ -538,7 +546,7 @@
             </thead>
             <tbody class="divide-y divide-slate-200">
               <tr>
-                <td class="py-2 px-3 font-semibold">三角形水線面積 Aw (m²)</td>
+                <td class="py-2 px-3 font-semibold">船體三角形水線面積 Aw (m²)</td>
                 <td class="py-2 px-3 excel-formula-black text-xs">= 0.5 × L × B</td>
                 <td class="py-2 px-3 text-right excel-formula-black" id="triOut_Aw">600.00 m²</td>
               </tr>
@@ -563,6 +571,11 @@
                 <td class="py-1.5 px-3"><input id="triEx_KG" type="number" step="0.01" class="excel-in-yellow" oninput="onTriExcelEdit()" /></td>
               </tr>
               <tr>
+                <td class="py-2 px-3 font-semibold">三角形水艙單艙滿載容積 / 重</td>
+                <td class="py-2 px-3 excel-formula-black text-xs">V = (0.5·lₜ·bₜ)·hₜ ， W = V·d₁</td>
+                <td class="py-2 px-3 text-right excel-formula-black" id="triOut_TankFull">216.0m³ / 221.4t</td>
+              </tr>
+              <tr>
                 <td class="py-2 px-3 font-semibold">壓載水淨變化 w (ton)</td>
                 <td class="py-2 px-3 text-slate-500 mono text-xs">負值為泵出、正值為注入</td>
                 <td class="py-1.5 px-3"><input id="triEx_w" type="number" step="0.1" class="excel-in-yellow" oninput="onTriExcelEdit()" /></td>
@@ -570,27 +583,27 @@
               <tr>
                 <td class="py-2 px-3 font-semibold">修正後重心高 KG_new (m)</td>
                 <td class="py-2 px-3 excel-formula-black text-xs">= KG₀ + Σ(wᵢ·dvᵢ) / Δ</td>
-                <td class="py-2 px-3 text-right excel-formula-black" id="triOut_KGnew">5.589 m</td>
+                <td class="py-2 px-3 text-right excel-formula-black" id="triOut_KGnew">5.654 m</td>
               </tr>
               <tr>
-                <td class="py-2 px-3 font-semibold">自由液面慣性矩 Σi / FSM</td>
-                <td class="py-2 px-3 excel-formula-black text-xs">= Σ(l·b³/12) × d₁</td>
-                <td class="py-2 px-3 text-right excel-formula-black" id="triOut_FSM">258.30 t·m</td>
+                <td class="py-2 px-3 font-semibold">三角形水艙自由液面 Σi / FSM</td>
+                <td class="py-2 px-3 excel-formula-black text-xs">= Σ(lₜ·bₜ³/36) × d₁</td>
+                <td class="py-2 px-3 text-right excel-formula-black" id="triOut_FSM">498.15 t·m</td>
               </tr>
               <tr>
                 <td class="py-2 px-3 font-semibold">自由液面損失 FSM/Δ (m)</td>
                 <td class="py-2 px-3 excel-formula-black text-xs">= FSM / (Δ₀ + w)</td>
-                <td class="py-2 px-3 text-right excel-formula-black" id="triOut_G1Gv">0.071 m</td>
+                <td class="py-2 px-3 text-right excel-formula-black" id="triOut_G1Gv">0.139 m</td>
               </tr>
               <tr id="triRow_NewGM" class="excel-result-green">
                 <td class="py-2.5 px-3">新定傾高度 GM_new (m)</td>
                 <td class="py-2.5 px-3 mono text-xs">= KM − KG_new − FSM/Δ</td>
-                <td class="py-2.5 px-3 text-right mono text-base" id="triOut_NewGM">1.340 m</td>
+                <td class="py-2.5 px-3 text-right excel-link-green text-base" id="triOut_NewGM">1.207 m</td>
               </tr>
               <tr id="triRow_Theta" class="excel-result-green">
                 <td class="py-3 px-3 text-base">最終船舶橫傾角 θ</td>
                 <td class="py-3 px-3 mono text-xs">= DEGREES(ATAN(tan θ))</td>
-                <td class="py-3 px-3 text-right mono text-xl text-emerald-900" id="triOut_Theta">3.89° (左傾)</td>
+                <td class="py-3 px-3 text-right excel-link-green text-xl" id="triOut_Theta">4.35° (左傾)</td>
               </tr>
             </tbody>
           </table>
@@ -599,7 +612,7 @@
     </div>
 
     <!-- ===================================================================
-         分頁 3：Moss 型圓球 LNG 船（上方 3 座可調 Moss 球槽 ＋ 下方左右獨立圓球壓載艙）
+         分頁 3：Moss 型圓球 LNG 船（上方 3 座預設獨立調控 Moss 球槽 ＋ 下方左右獨立圓球壓載艙）
          =================================================================== -->
     <div id="pageCircle" class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <div class="lg:col-span-12 pinned-stage-wrapper" id="cirLeftCol">
@@ -607,7 +620,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded bg-amber-500/25 border border-amber-400/50 text-amber-200 text-[11px] font-extrabold">📌 置頂同步視窗</span>
-              <h2 class="text-xs sm:text-sm font-extrabold text-white">🌐 Moss 球型 LNG 液化天然氣船（上方 3 座 Moss 球槽 ＋ 下方左右獨立圓球壓載艙）</h2>
+              <h2 class="text-xs sm:text-sm font-extrabold text-white">🌐 Moss 球型 LNG 液化天然氣船（上方 3 座獨立 Moss 球槽 ＋ 下方左右獨立圓球壓載艙）</h2>
               <span class="text-[11px] text-amber-300/85 hidden md:inline">FSM_total = FSM_cargo + FSM_ballast ｜ i = π·r_f⁴ / 4</span>
             </div>
             <div id="cirAlarmBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold border bg-emerald-500/15 border-emerald-400/40 text-emerald-300">
@@ -633,7 +646,7 @@
 
             <div class="absolute bottom-2 left-2 right-2 pointer-events-none flex flex-wrap items-center justify-between gap-2 z-10">
               <div class="px-2 py-1 rounded-md text-[10px] font-bold bg-slate-950/85 border border-slate-600 text-slate-200">
-                上方：3 座可調正圓 Moss 球槽 ｜ 下方：<span class="text-red-400">左舷球艙</span> / <span class="text-emerald-400">右舷球艙</span>
+                上方：3 座獨立正圓 Moss 球槽 ｜ 下方：<span class="text-red-400">左舷球艙</span> / <span class="text-emerald-400">右舷球艙</span>
               </div>
               <div class="flex items-center gap-1.5 text-[11px] font-bold mono">
                 <span class="px-2 py-0.5 rounded bg-slate-950/90 border border-sky-400/40 text-sky-200">Δ: <span id="cirPillDisp">6426.0t</span></span>
@@ -661,40 +674,22 @@
           <div id="cirTanksGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
         </div>
 
-        <!-- 2. 上方 3 座 Moss 圓球貨艙即時調整面板（Cargo Tanks） -->
+        <!-- 2. 上方 3 座 Moss 圓球貨艙各自獨立調整面板（預設直接展開 3 個獨立滑桿） -->
         <div class="rounded-2xl bg-[#0b2030]/95 border border-cyan-400/35 p-4 shadow-xl space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 class="text-sm font-bold text-white">2️⃣ 上方 3 座 Moss 圓球貨艙即時調整（Cargo Tanks — 控制 LNG 裝載量、KG 與貨艙自由液面）</h3>
-              <p class="text-[11px] text-cyan-300/80 mt-0.5">三座球槽位於船中線（tcg = 0），半滿時產生圓球自由液面 FSM_cargo，消耗 GM_new 並放大橫傾角 θ</p>
+              <h3 class="text-sm font-bold text-white">2️⃣ 上方 3 座 Moss 圓球貨艙各自獨立調整（可單獨調整每一顆球的水量與自由液面）</h3>
+              <p class="text-[11px] text-cyan-300/80 mt-0.5" id="cargoSummaryLine">三艙總 LNG 貨重: 993.0t ｜ 貨艙總自由液面 FSM_cargo: 0.00 t·m</p>
             </div>
-            <div class="flex items-center gap-1.5 text-[11px]">
-              <button type="button" id="cargoModeSyncBtn" onclick="setCargoControlMode('sync')" class="px-2.5 py-1 rounded bg-cyan-500/35 border border-cyan-400 text-white font-bold">🔗 三艙同步調整</button>
-              <button type="button" id="cargoModeIndivBtn" onclick="setCargoControlMode('indiv')" class="px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold">🎛️ 個別球槽獨立調整</button>
-            </div>
-          </div>
-
-          <!-- 三艙同步全載拉桿模式 -->
-          <div id="cargoSyncPanel" class="rounded-xl p-3 bg-slate-900/90 border border-cyan-500/35 space-y-2">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs font-extrabold text-cyan-200">No.1 ~ No.3 Moss 圓球貨艙同步裝載率</span>
-              <span id="cargoSyncBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 mono">100% ｜ 滿載無自由液面</span>
-            </div>
-            <div class="text-[11px] text-slate-400 flex flex-wrap justify-between gap-2 mono">
-              <span id="cargoSyncTons">三艙總 LNG 貨重: 993.0t (單艙 331.0t)</span>
-              <span id="cargoSyncFsm">貨艙自由液面 FSM_cargo: 0.00 t·m</span>
-            </div>
-            <input id="cargoSyncSlider" type="range" min="0" max="100" step="1" value="100" class="tank-slider"
-              oninput="onCargoSyncSliderChange(this.value)" />
-            <div class="grid grid-cols-3 gap-1.5 text-[11px]">
-              <button type="button" onclick="onCargoSyncSliderChange(100, true)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-200 font-semibold">100% 滿載（無 FSM）</button>
-              <button type="button" onclick="onCargoSyncSliderChange(50, true)" class="py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-semibold">50% 半滿（最大 FSM）</button>
-              <button type="button" onclick="onCargoSyncSliderChange(0, true)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold">0% 空載（無 FSM）</button>
+            <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <button type="button" onclick="setAllCargoTanks(100)" class="px-2.5 py-1 rounded bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-sky-200 font-bold">全部 100% 滿載</button>
+              <button type="button" onclick="setAllCargoTanks(50)" class="px-2.5 py-1 rounded bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 font-bold">全部 50% 半滿</button>
+              <button type="button" onclick="setAllCargoTanks(0)" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-bold">全部 0% 空載</button>
             </div>
           </div>
 
-          <!-- 個別球槽獨立調整模式 -->
-          <div id="cargoIndivGrid" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+          <!-- 預設直接展開 3 個獨立滑桿卡片 -->
+          <div id="cargoIndivGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
         </div>
 
         <!-- 3. 互動式底線題目欄 -->
@@ -1012,6 +1007,7 @@
         oceanVisible: true,
         shipGroup,
         tankWaterItems: [],
+        triTankWaterItems: [],
         mossCargoItems: [],
         ballastSphereItems: [],
         lastDist: 19,
@@ -1081,7 +1077,6 @@
 
     // =========================================================================
     // 3B. 等比例正圓球儲槽與圓球形壓載水艙 3D 渲染元件
-    //     - 嚴格 1:1:1 正圓球、純淨全透視玻璃球殼、無白色頂蓋或圓盤
     // =========================================================================
     function createSphericalContainerUnit(parentGroup, rVisual, cx, cy, cz, wireHex, wireOpacity) {
       const pivot = new THREE.Group();
@@ -1254,6 +1249,7 @@
         ctx3d.shipGroup.remove(ctx3d.shipGroup.children[0]);
       }
       ctx3d.tankWaterItems = [];
+      ctx3d.triTankWaterItems = [];
       ctx3d.mossCargoItems = [];
       ctx3d.ballastSphereItems = [];
 
@@ -1287,7 +1283,7 @@
 
         addAftSuperstructure(ctx3d.shipGroup, B, D, L, deckY, 0);
 
-        const tL = Math.min(L * 0.55, boxState.tl * SCALE_3D);
+        const tL = Math.min(L * 0.38, boxState.tl * SCALE_3D);
         const tB = Math.min(B * 0.45, boxState.tb * SCALE_3D);
         const tH = Math.min(D * 0.45, Math.max(0.32, boxState.th * SCALE_3D));
         const tankBottomY = keelY + 0.08;
@@ -1295,7 +1291,7 @@
         boxState.tanks.forEach((t) => {
           const isPort = t.tcg < 0;
           const cx = Math.max(-B * 0.48 + tB / 2, Math.min(B * 0.48 - tB / 2, t.tcg * SCALE_3D));
-          const cz = 0;
+          const cz = boxState.tanks.length === 4 ? (t.isFwd ? L * 0.22 : -L * 0.22) : 0;
 
           const frameGeo = new THREE.BoxGeometry(tB, tH, tL);
           const frameEdges = new THREE.LineSegments(
@@ -1322,6 +1318,7 @@
         });
 
       } else if (type === 'triangle') {
+        // 分頁 2：垂直三角柱船殼 ＋ 貼合船殼輪廓的左右對稱立體直角三角柱壓載水艙
         const L = triState.L * SCALE_3D;
         const B = triState.B * SCALE_3D;
         const draft = triState.d * SCALE_3D;
@@ -1329,6 +1326,8 @@
         const keelY = -draft;
         ctx3d.lastDist = Math.max(L * 0.98, B * 1.5);
 
+        // 船殼外形（X ∈ [-B/2, B/2]，Y_shape ∈ [-L/2, L/2] 經 rotateX(-PI/2) 映射至 Z_world = -Y_shape）
+        // 當 Z_world = -L/2（船艉）時 Y_shape = +L/2（寬邊 B）；Z_world = +L/2（船艏）時 Y_shape = -L/2（尖端 0）
         const triShape = new THREE.Shape();
         triShape.moveTo(-B / 2, L / 2);
         triShape.lineTo(B / 2, L / 2);
@@ -1349,38 +1348,91 @@
         hullEdges.position.copy(hullMesh.position);
         ctx3d.shipGroup.add(hullEdges);
 
-        const tL = Math.min(L * 0.42, triState.tl * SCALE_3D);
-        const tB = Math.min(B * 0.34, triState.tb * SCALE_3D);
-        const tH = Math.min(D * 0.45, Math.max(0.35, triState.th * SCALE_3D));
+        // 船底中線隔艙壁參考線
+        const clGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, keelY + 0.05, -L / 2),
+          new THREE.Vector3(0, keelY + 0.05, L / 2)
+        ]);
+        ctx3d.shipGroup.add(new THREE.Line(clGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 })));
+
+        // 立體三角形壓載水艙幾何構築
+        const tL = Math.min(L * 0.44, triState.tl * SCALE_3D);
+        const tB = Math.min(B * 0.44, triState.tb * SCALE_3D);
+        const tH = Math.min(D * 0.48, Math.max(0.35, triState.th * SCALE_3D));
         const tankBottomY = keelY + 0.08;
 
         triState.tanks.forEach((t) => {
           const isPort = t.tcg < 0;
-          const cx = isPort ? -B * 0.18 : B * 0.18;
-          const cz = -L * 0.16;
+          // 2 艙時：直角三角柱水艙從船艉附近一路尖向船艏，緊貼船中線 X = ±0.06
+          // 4 艙時：分為前段與後段各兩座立體三角柱水艙
+          const xInner = isPort ? -0.06 : 0.06;
+          const xOuter = isPort ? -tB : tB;
+          const zStern = triState.tanks.length === 4
+            ? (t.isFwd ? -0.15 : -L * 0.44)
+            : -L * 0.34;
+          const zBow = zStern + tL;
 
-          const frameGeo = new THREE.BoxGeometry(tB, tH, tL);
+          // 在 Shape 平面中（shapeY = -worldZ）建立直角三角形水艙截面
+          const tankTriShape = new THREE.Shape();
+          tankTriShape.moveTo(xInner, -zStern);
+          tankTriShape.lineTo(xOuter, -zStern);
+          tankTriShape.lineTo(xInner, -zBow);
+          tankTriShape.closePath();
+
+          // 外框三角柱線框
+          const framePrismGeo = new THREE.ExtrudeGeometry(tankTriShape, { depth: tH, bevelEnabled: false });
+          framePrismGeo.rotateX(-Math.PI / 2);
           const frameEdges = new THREE.LineSegments(
-            new THREE.EdgesGeometry(frameGeo),
-            new THREE.LineBasicMaterial({ color: isPort ? 0xfca5a5 : 0x6ee7b7, transparent: true, opacity: 0.92 })
+            new THREE.EdgesGeometry(framePrismGeo),
+            new THREE.LineBasicMaterial({ color: isPort ? 0xfca5a5 : 0x6ee7b7, transparent: true, opacity: 0.94 })
           );
-          frameEdges.position.set(cx, tankBottomY + tH / 2, cz);
+          frameEdges.position.set(0, tankBottomY, 0);
           ctx3d.shipGroup.add(frameEdges);
 
-          const waterGeo = new THREE.BoxGeometry(tB * 0.96, 1, tL * 0.96);
+          // 內部液體三角柱（單位高度 1，動態 scale.y = h）
+          const waterShape = new THREE.Shape();
+          const xInW = isPort ? -0.08 : 0.08;
+          const xOutW = isPort ? -tB * 0.97 : tB * 0.97;
+          const zStW = zStern + 0.04;
+          const zBwW = zBow - 0.04;
+          waterShape.moveTo(xInW, -zStW);
+          waterShape.lineTo(xOutW, -zStW);
+          waterShape.lineTo(xInW, -zBwW);
+          waterShape.closePath();
+
+          const waterPrismGeo = new THREE.ExtrudeGeometry(waterShape, { depth: 1, bevelEnabled: false });
+          waterPrismGeo.rotateX(-Math.PI / 2);
           const waterMat = new THREE.MeshPhongMaterial({
-            color: 0x00d2ff, emissive: 0x0099ff, emissiveIntensity: 0.58, transparent: true, opacity: 0.93
+            color: 0x00d2ff,
+            emissive: 0x0099ff,
+            emissiveIntensity: 0.58,
+            transparent: true,
+            opacity: 0.93,
+            side: THREE.DoubleSide
           });
-          const waterMesh = new THREE.Mesh(waterGeo, waterMat);
-          waterMesh.position.set(cx, tankBottomY, cz);
+          const waterMesh = new THREE.Mesh(waterPrismGeo, waterMat);
+          waterMesh.position.set(0, tankBottomY, 0);
           ctx3d.shipGroup.add(waterMesh);
 
-          const fsmGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(tB * 0.97, tL * 0.97));
-          fsmGeo.rotateX(-Math.PI / 2);
-          const fsmLine = new THREE.LineSegments(fsmGeo, new THREE.LineBasicMaterial({ color: 0xfde047 }));
+          // 半滿時的三角形自由液面亮黃色邊框
+          const triRingPts = [
+            new THREE.Vector3(xInW, 0, zStW),
+            new THREE.Vector3(xOutW, 0, zStW),
+            new THREE.Vector3(xInW, 0, zBwW),
+            new THREE.Vector3(xInW, 0, zStW)
+          ];
+          const fsmLine = new THREE.Line(
+            new THREE.BufferGeometry().setFromPoints(triRingPts),
+            new THREE.LineBasicMaterial({ color: 0xfde047 })
+          );
           ctx3d.shipGroup.add(fsmLine);
 
-          ctx3d.tankWaterItems.push({ mesh: waterMesh, fsmLine, baseBottomY: tankBottomY, maxH: tH, fsmX: cx, fsmZ: cz });
+          ctx3d.triTankWaterItems.push({
+            mesh: waterMesh,
+            fsmLine,
+            baseBottomY: tankBottomY,
+            maxH: tH
+          });
         });
 
       } else {
@@ -1514,26 +1566,45 @@
       ctx3d.shipGroup.rotation.z = rollRad;
       ctx3d.shipGroup.position.y = Math.sin(wavePhase) * 0.032;
 
-      tanksArr.forEach((t, idx) => {
-        const item = ctx3d.tankWaterItems[idx];
-        if (!item) return;
-        const h = Math.max(0.012, item.maxH * t.fillPct);
-        item.mesh.scale.y = h;
-        item.mesh.position.y = item.baseBottomY + h / 2;
+      if (type === 'box') {
+        tanksArr.forEach((t, idx) => {
+          const item = ctx3d.tankWaterItems[idx];
+          if (!item) return;
+          const h = Math.max(0.012, item.maxH * t.fillPct);
+          item.mesh.scale.y = h;
+          item.mesh.position.y = item.baseBottomY + h / 2;
 
-        const isSlack = t.fillPct > 0.002 && t.fillPct < 0.998;
-        if (isSlack) {
-          item.mesh.material.color.setHex(0xf59e0b);
-          item.mesh.material.emissive.setHex(0xd97706);
-        } else {
-          item.mesh.material.color.setHex(0x00d2ff);
-          item.mesh.material.emissive.setHex(0x0099ff);
-        }
-        item.fsmLine.visible = isSlack;
-        item.fsmLine.position.set(item.fsmX, item.baseBottomY + h + 0.01, item.fsmZ);
-      });
+          const isSlack = t.fillPct > 0.002 && t.fillPct < 0.998;
+          if (isSlack) {
+            item.mesh.material.color.setHex(0xf59e0b);
+            item.mesh.material.emissive.setHex(0xd97706);
+          } else {
+            item.mesh.material.color.setHex(0x00d2ff);
+            item.mesh.material.emissive.setHex(0x0099ff);
+          }
+          item.fsmLine.visible = isSlack;
+          item.fsmLine.position.set(item.fsmX, item.baseBottomY + h + 0.01, item.fsmZ);
+        });
+      } else if (type === 'triangle') {
+        tanksArr.forEach((t, idx) => {
+          const item = ctx3d.triTankWaterItems[idx];
+          if (!item) return;
+          const h = Math.max(0.012, item.maxH * t.fillPct);
+          item.mesh.scale.y = h;
+          item.mesh.position.y = item.baseBottomY;
 
-      if (type === 'circle') {
+          const isSlack = t.fillPct > 0.002 && t.fillPct < 0.998;
+          if (isSlack) {
+            item.mesh.material.color.setHex(0xf59e0b);
+            item.mesh.material.emissive.setHex(0xd97706);
+          } else {
+            item.mesh.material.color.setHex(0x00d2ff);
+            item.mesh.material.emissive.setHex(0x0099ff);
+          }
+          item.fsmLine.visible = isSlack;
+          item.fsmLine.position.y = item.baseBottomY + h + 0.012;
+        });
+      } else {
         ctx3d.mossCargoItems.forEach((mItem) => {
           const cTank = cirState.cargoTanks[mItem.cargoIdx] || { fillPct: 1.0 };
           updateSphericalTankMeshes(mItem, cTank.fillPct, rollRad, true);
@@ -1550,11 +1621,8 @@
     // 4. 分頁 1 邏輯：廂型船體
     // =========================================================================
     const boxState = {
-      L: 60, B: 16, D: 10, d: 6.0, d2: 1.025, KG: 5.0, d1: 1.025, tl: 18, tb: 7, th: 1.9, tcg: 4.0, vcg: 0.95,
-      tanks: [
-        { id: 0, name: '1P 左舷壓載水艙', tcg: -4.0, fillPct: 1.0 },
-        { id: 1, name: '1S 右舷壓載水艙', tcg: 4.0, fillPct: 0.5 }
-      ],
+      L: 60, B: 16, D: 10, d: 6.0, d2: 1.025, KG: 5.0, tankCount: 2, d1: 1.025, tl: 18, tb: 7, th: 1.9, tcg: 4.0, vcg: 0.95,
+      tanks: [],
       heelSign: -1, visualAngle: -3.48,
       calc: { W: 5817.9, KM: 6.556, w: -122.7, thetaDeg: 3.48, fsmLoss: 0.091, newGM: 1.377 }
     };
@@ -1566,6 +1634,7 @@
       boxState.d = Math.max(0.5, parseFloat(document.getElementById('boxQ_d').value) || 6.0);
       boxState.d2 = parseFloat(document.getElementById('boxQ_d2').value) || 1.025;
       boxState.KG = parseFloat(document.getElementById('boxQ_KG').value) || 5.0;
+      const newCount = parseInt(document.getElementById('boxQ_tankCount').value, 10) || 2;
       boxState.d1 = parseFloat(document.getElementById('boxQ_d1').value) || 1.025;
       boxState.tl = Math.max(1, parseFloat(document.getElementById('boxQ_tl').value) || 18);
       boxState.tb = Math.max(1, parseFloat(document.getElementById('boxQ_tb').value) || 7);
@@ -1573,8 +1642,26 @@
       boxState.tcg = Math.max(0.1, parseFloat(document.getElementById('boxQ_tcg').value) || 4.0);
       boxState.vcg = Math.max(0.1, parseFloat(document.getElementById('boxQ_vcg').value) || 0.95);
 
-      boxState.tanks[0].tcg = -boxState.tcg;
-      boxState.tanks[1].tcg = boxState.tcg;
+      if (boxState.tanks.length !== newCount) {
+        boxState.tankCount = newCount;
+        if (newCount === 2) {
+          boxState.tanks = [
+            { id: 0, name: '1P 左舷壓載水艙', tcg: -boxState.tcg, isFwd: true, fillPct: 1.0 },
+            { id: 1, name: '1S 右舷壓載水艙', tcg: boxState.tcg, isFwd: true, fillPct: 0.5 }
+          ];
+        } else {
+          boxState.tanks = [
+            { id: 0, name: '1P 左前壓載水艙', tcg: -boxState.tcg, isFwd: true, fillPct: 1.0 },
+            { id: 1, name: '1S 右前壓載水艙', tcg: boxState.tcg, isFwd: true, fillPct: 0.5 },
+            { id: 2, name: '2P 左後壓載水艙', tcg: -boxState.tcg, isFwd: false, fillPct: 1.0 },
+            { id: 3, name: '2S 右後壓載水艙', tcg: boxState.tcg, isFwd: false, fillPct: 1.0 }
+          ];
+        }
+      } else {
+        boxState.tanks.forEach(t => {
+          t.tcg = t.tcg < 0 ? -boxState.tcg : boxState.tcg;
+        });
+      }
 
       const W = roundExcel(boxState.L * boxState.B * boxState.d * boxState.d2, 2);
       const KB = boxState.d / 2;
@@ -1714,23 +1801,22 @@
     }
 
     function applyBoxPreset(code) {
-      if (code === 'A') { boxState.tanks[0].fillPct = 1.0; boxState.tanks[1].fillPct = 1.0; }
-      else if (code === 'B') { boxState.tanks[0].fillPct = 1.0; boxState.tanks[1].fillPct = 0.5; }
-      else if (code === 'C') { boxState.tanks[0].fillPct = 1.0; boxState.tanks[1].fillPct = 0.0; }
+      boxState.tanks.forEach(t => {
+        if (code === 'A') t.fillPct = 1.0;
+        else if (code === 'B') t.fillPct = t.tcg > 0 ? 0.5 : 1.0;
+        else if (code === 'C') t.fillPct = t.tcg > 0 ? 0.0 : 1.0;
+      });
       updateBoxFromTanks();
     }
 
     // =========================================================================
-    // 5. 分頁 2 邏輯：三角形船體
+    // 5. 分頁 2 邏輯：三角形船體 ＋ 立體三角形壓載水艙（At = 0.5*lt*bt, tcg = ±bt/3, i = lt*bt³/36）
     // =========================================================================
     const triState = {
-      L: 50, B: 24, D: 8.5, d: 6.0, d2: 1.025, KG: 5.5, d1: 1.025, tl: 14, tb: 6, th: 1.8, tcg: 4.3, vcg: 0.9,
-      tanks: [
-        { id: 0, name: '1P 左舷壓載水艙', tcg: -4.3, fillPct: 1.0 },
-        { id: 1, name: '1S 右舷壓載水艙', tcg: 4.3, fillPct: 0.5 }
-      ],
-      heelSign: -1, visualAngle: -3.89,
-      calc: { W: 3612.5, KM: 7.0, w: -77.49, thetaDeg: 3.89, newGM: 1.340 }
+      L: 50, B: 24, D: 8.5, d: 6.0, d2: 1.025, KG: 5.5, tankCount: 2, d1: 1.025, tl: 24, tb: 9.0, th: 2.0, vcg: 1.0,
+      tanks: [],
+      heelSign: -1, visualAngle: -4.35,
+      calc: { W: 3638.4, KM: 7.0, w: -110.7, thetaDeg: 4.35, newGM: 1.207 }
     };
 
     function syncTriFromInputs() {
@@ -1740,15 +1826,38 @@
       triState.d = Math.max(0.5, parseFloat(document.getElementById('triQ_d').value) || 6.0);
       triState.d2 = parseFloat(document.getElementById('triQ_d2').value) || 1.025;
       triState.KG = parseFloat(document.getElementById('triQ_KG').value) || 5.5;
+      const newCount = parseInt(document.getElementById('triQ_tankCount').value, 10) || 2;
       triState.d1 = parseFloat(document.getElementById('triQ_d1').value) || 1.025;
-      triState.tl = Math.max(1, parseFloat(document.getElementById('triQ_tl').value) || 14);
-      triState.tb = Math.max(1, parseFloat(document.getElementById('triQ_tb').value) || 6);
-      triState.th = Math.max(0.2, parseFloat(document.getElementById('triQ_th').value) || 1.8);
-      triState.tcg = Math.max(0.1, parseFloat(document.getElementById('triQ_tcg').value) || 4.3);
-      triState.vcg = Math.max(0.1, parseFloat(document.getElementById('triQ_vcg').value) || 0.9);
+      triState.tl = Math.max(2, parseFloat(document.getElementById('triQ_tl').value) || 24);
+      triState.tb = Math.max(1, parseFloat(document.getElementById('triQ_tb').value) || 9.0);
+      triState.th = Math.max(0.2, parseFloat(document.getElementById('triQ_th').value) || 2.0);
+      triState.vcg = Math.max(0.1, parseFloat(document.getElementById('triQ_vcg').value) || 1.0);
 
-      triState.tanks[0].tcg = -triState.tcg;
-      triState.tanks[1].tcg = triState.tcg;
+      // 直角三角形水艙（靠船中線）之形心橫向力臂 tcg = ± b_t / 3
+      const triTcg = triState.tb / 3;
+      const tcgDisp = document.getElementById('triQ_tcgDisplay');
+      if (tcgDisp) tcgDisp.textContent = triTcg.toFixed(2);
+
+      if (triState.tanks.length !== newCount) {
+        triState.tankCount = newCount;
+        if (newCount === 2) {
+          triState.tanks = [
+            { id: 0, name: '1P 左舷三角形壓載艙', tcg: -triTcg, isFwd: true, fillPct: 1.0 },
+            { id: 1, name: '1S 右舷三角形壓載艙', tcg: triTcg, isFwd: true, fillPct: 0.5 }
+          ];
+        } else {
+          triState.tanks = [
+            { id: 0, name: '1P 左前三角形壓載艙', tcg: -triTcg, isFwd: true, fillPct: 1.0 },
+            { id: 1, name: '1S 右前三角形壓載艙', tcg: triTcg, isFwd: true, fillPct: 0.5 },
+            { id: 2, name: '2P 左後三角形壓載艙', tcg: -triTcg, isFwd: false, fillPct: 1.0 },
+            { id: 3, name: '2S 右後三角形壓載艙', tcg: triTcg, isFwd: false, fillPct: 1.0 }
+          ];
+        }
+      } else {
+        triState.tanks.forEach(t => {
+          t.tcg = t.tcg < 0 ? -triTcg : triTcg;
+        });
+      }
 
       const Aw = 0.5 * triState.L * triState.B;
       const W = roundExcel(Aw * triState.d * triState.d2, 2);
@@ -1756,11 +1865,15 @@
       const BM = (triState.B * triState.B) / (24 * triState.d);
       const KM = roundExcel(KB + BM, 3);
 
+      const tankVol = 0.5 * triState.tl * triState.tb * triState.th;
+      const tankFullW = tankVol * triState.d1;
+
       document.getElementById('triOut_Aw').textContent = `${Aw.toFixed(2)} m²`;
       document.getElementById('triEx_W').value = W;
       document.getElementById('triEx_KM').value = KM;
       document.getElementById('triEx_KG').value = triState.KG;
       document.getElementById('triOut_KbBm').textContent = `${KB.toFixed(2)} / ${BM.toFixed(2)} m`;
+      document.getElementById('triOut_TankFull').textContent = `${tankVol.toFixed(1)}m³ / ${tankFullW.toFixed(1)}t`;
       document.getElementById('triPillKm').textContent = `${KM.toFixed(3)}m`;
 
       renderTriTankCards();
@@ -1769,7 +1882,8 @@
     }
 
     function updateTriFromTanks() {
-      const fullW = triState.tl * triState.tb * triState.th * triState.d1;
+      // 三角柱水艙滿載容積 V_full = (0.5 * l_t * b_t) * h_t
+      const fullW = (0.5 * triState.tl * triState.tb * triState.th) * triState.d1;
       let netW = 0, momentX = 0, momentZ = 0, totalI = 0;
 
       triState.tanks.forEach((t, idx) => {
@@ -1778,8 +1892,9 @@
         momentX += deltaW * t.tcg;
         const currZ = (triState.th * t.fillPct) / 2;
         momentZ += deltaW * (currZ - triState.KG);
+        // 三角形水線面自由液面慣性矩 i = (l_t * b_t^3) / 36
         if (t.fillPct > 0.002 && t.fillPct < 0.998) {
-          totalI += (triState.tl * Math.pow(triState.tb, 3)) / 12;
+          totalI += (triState.tl * Math.pow(triState.tb, 3)) / 36;
         }
         updateTriTankCardUI(idx, fullW);
       });
@@ -1830,19 +1945,19 @@
 
     function renderTriTankCards() {
       const grid = document.getElementById('triTanksGrid');
-      const fullW = triState.tl * triState.tb * triState.th * triState.d1;
+      const fullW = (0.5 * triState.tl * triState.tb * triState.th) * triState.d1;
       grid.innerHTML = triState.tanks.map((t, idx) => {
         const pct = Math.round(t.fillPct * 100);
         const isSlack = pct > 0 && pct < 100;
-        const statusLabel = pct >= 100 ? '滿艙無自由液面' : (pct <= 0 ? '空艙無自由液面' : '半滿產生 FSM');
+        const statusLabel = pct >= 100 ? '滿艙無自由液面' : (pct <= 0 ? '空艙無自由液面' : '半滿產生三角 FSM');
         return `
           <div id="triCard_${idx}" class="rounded-xl p-3 bg-slate-900/90 border ${isSlack ? 'border-amber-400/65' : 'border-slate-700'} space-y-2">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold text-white">${t.name}</span>
+              <span class="text-xs font-extrabold text-white">🔻 ${t.name}</span>
               <span id="triBadge_${idx}" class="text-[11px] font-bold px-2 py-0.5 rounded ${isSlack ? 'bg-amber-400/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'} mono">${pct}% ｜ ${statusLabel}</span>
             </div>
             <div class="text-[11px] text-slate-400 flex justify-between mono">
-              <span>tcg: ${t.tcg >= 0 ? '+' : ''}${t.tcg.toFixed(2)}m</span>
+              <span>形心 tcg: ${t.tcg >= 0 ? '+' : ''}${t.tcg.toFixed(2)}m</span>
               <span id="triTons_${idx}">裝載噸數: ${(fullW * t.fillPct).toFixed(1)}t</span>
             </div>
             <input id="triSlider_${idx}" type="range" min="0" max="100" step="1" value="${pct}" class="tank-slider ${isSlack ? 'slack' : ''}"
@@ -1861,7 +1976,7 @@
       if (!t) return;
       const pct = Math.round(t.fillPct * 100);
       const isSlack = pct > 0 && pct < 100;
-      const statusLabel = pct >= 100 ? '滿艙無自由液面' : (pct <= 0 ? '空艙無自由液面' : '半滿產生 FSM');
+      const statusLabel = pct >= 100 ? '滿艙無自由液面' : (pct <= 0 ? '空艙無自由液面' : '半滿產生三角 FSM');
       const card = document.getElementById(`triCard_${idx}`);
       const badge = document.getElementById(`triBadge_${idx}`);
       const tons = document.getElementById(`triTons_${idx}`);
@@ -1888,20 +2003,21 @@
     }
 
     function applyTriPreset(code) {
-      if (code === 'A') { triState.tanks[0].fillPct = 1.0; triState.tanks[1].fillPct = 1.0; }
-      else if (code === 'B') { triState.tanks[0].fillPct = 1.0; triState.tanks[1].fillPct = 0.5; }
-      else if (code === 'C') { triState.tanks[0].fillPct = 1.0; triState.tanks[1].fillPct = 0.0; }
+      triState.tanks.forEach(t => {
+        if (code === 'A') t.fillPct = 1.0;
+        else if (code === 'B') t.fillPct = t.tcg > 0 ? 0.5 : 1.0;
+        else if (code === 'C') t.fillPct = t.tcg > 0 ? 0.0 : 1.0;
+      });
       updateTriFromTanks();
     }
 
     // =========================================================================
-    // 6. 分頁 3 邏輯：Moss 型球罐 LNG 船（含上方 3 座 Moss 貨艙 ＋ 下方左右壓載球艙雙重 FSM）
+    // 6. 分頁 3 邏輯：Moss 型球罐 LNG 船（上方 3 座預設各自獨立調整 ＋ 下方左右壓載球艙）
     // =========================================================================
     const cirState = {
       L: 60, B: 16.4, D: 12.0, d: 8.2, d2: 1.025, KG: 7.4,
       Dc: 11.2, dc: 0.45,
       tankCount: 2, d1: 1.025, Dt: 6.4, tcg: 4.2, vcg: 0.5,
-      cargoControlMode: 'sync',
       cargoTanks: [
         { id: 0, name: 'No.1 船艏 Moss 球槽', fillPct: 1.0 },
         { id: 1, name: 'No.2 船舯 Moss 球槽', fillPct: 1.0 },
@@ -1910,27 +2026,6 @@
       tanks: [], heelSign: -1, visualAngle: -3.62,
       calc: { W: 6496.36, KM: 8.2, w: -70.36, thetaDeg: 3.62, rf: 3.2, newGM: 0.728 }
     };
-
-    function setCargoControlMode(mode) {
-      cirState.cargoControlMode = mode;
-      const syncPanel = document.getElementById('cargoSyncPanel');
-      const indivGrid = document.getElementById('cargoIndivGrid');
-      const syncBtn = document.getElementById('cargoModeSyncBtn');
-      const indivBtn = document.getElementById('cargoModeIndivBtn');
-
-      if (mode === 'sync') {
-        syncPanel.classList.remove('hidden');
-        indivGrid.classList.add('hidden');
-        syncBtn.className = 'px-2.5 py-1 rounded bg-cyan-500/35 border border-cyan-400 text-white font-bold';
-        indivBtn.className = 'px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold';
-      } else {
-        syncPanel.classList.add('hidden');
-        indivGrid.classList.remove('hidden');
-        syncBtn.className = 'px-2.5 py-1 rounded bg-slate-800 border border-slate-600 text-slate-300 font-bold';
-        indivBtn.className = 'px-2.5 py-1 rounded bg-cyan-500/35 border border-cyan-400 text-white font-bold';
-      }
-      updateCirFromTanks();
-    }
 
     function syncCirFromInputs() {
       cirState.L = Math.max(10, parseFloat(document.getElementById('cirQ_L').value) || 60);
@@ -2013,11 +2108,11 @@
 
       const fsmBallast = ballastI * cirState.d1;
 
-      // 2. 上方 3 座 Moss 圓球貨艙計算（位於船中心線 tcg = 0）
+      // 2. 上方 3 座各自獨立調整的 Moss 圓球貨艙計算（位於船中心線 tcg = 0）
       const r_c = cirState.Dc / 2;
       const V_cargo_full = (4 / 3) * Math.PI * Math.pow(r_c, 3);
       const fullCargoW = V_cargo_full * cirState.dc;
-      const cargoBaseZ = cirState.D * 0.72; // 貨艙球底基準高
+      const cargoBaseZ = cirState.D * 0.72;
 
       let cargoDeltaW = 0, cargoCurrTotalW = 0, cargoI = 0;
       cirState.cargoTanks.forEach((ct, cIdx) => {
@@ -2036,22 +2131,9 @@
       const fsmCargo = cargoI * cirState.dc;
       const totalDeltaW = ballastDeltaW + cargoDeltaW;
 
-      // 更新同步貨艙面板數據
-      const avgCargoPct = Math.round(cirState.cargoTanks.reduce((acc, c) => acc + c.fillPct, 0) / 3 * 100);
-      const anyCargoSlack = cirState.cargoTanks.some(c => c.fillPct > 0.002 && c.fillPct < 0.998);
-      const syncBadge = document.getElementById('cargoSyncBadge');
-      const syncTons = document.getElementById('cargoSyncTons');
-      const syncFsm = document.getElementById('cargoSyncFsm');
-      const syncSlider = document.getElementById('cargoSyncSlider');
-      if (syncBadge) {
-        syncBadge.className = `text-[11px] font-bold px-2 py-0.5 rounded ${anyCargoSlack ? 'bg-amber-400/20 text-amber-300' : 'bg-sky-500/20 text-sky-300'} mono`;
-        syncBadge.textContent = `${avgCargoPct}% ｜ ${anyCargoSlack ? '半滿產生貨艙 FSM' : (avgCargoPct >= 100 ? '滿載無自由液面' : '空載無自由液面')}`;
-      }
-      if (syncTons) syncTons.textContent = `三艙總 LNG 貨重: ${cargoCurrTotalW.toFixed(1)}t (單艙滿載 ${fullCargoW.toFixed(1)}t)`;
-      if (syncFsm) syncFsm.textContent = `貨艙自由液面 FSM_cargo: ${fsmCargo.toFixed(2)} t·m`;
-      if (syncSlider) {
-        syncSlider.className = `tank-slider ${anyCargoSlack ? 'slack' : ''}`;
-        if (document.activeElement !== syncSlider) syncSlider.value = avgCargoPct;
+      const summaryLine = document.getElementById('cargoSummaryLine');
+      if (summaryLine) {
+        summaryLine.textContent = `三艙總 LNG 貨重: ${cargoCurrTotalW.toFixed(1)}t (單艙滿載 ${fullCargoW.toFixed(1)}t) ｜ 貨艙總自由液面 FSM_cargo: ${fsmCargo.toFixed(2)} t·m`;
       }
 
       document.getElementById('cirEx_w').value = roundExcel(totalDeltaW, 2);
@@ -2104,7 +2186,7 @@
       updateAlarmBadge('cirAlarmBadge', thetaDeg, newGM);
     }
 
-    // 渲染上方 3 座 Moss 貨艙個別控制卡片
+    // 預設展開上方 3 座 Moss 貨艙各自獨立調整卡片
     function renderCargoIndivCards() {
       const grid = document.getElementById('cargoIndivGrid');
       const r_c = cirState.Dc / 2;
@@ -2161,13 +2243,13 @@
       }
     }
 
-    function onCargoSyncSliderChange(val, syncInput) {
-      const pctFloat = Math.max(0, Math.min(1, parseFloat(val) / 100));
-      cirState.cargoTanks.forEach(ct => { ct.fillPct = pctFloat; });
-      if (syncInput) {
-        const s = document.getElementById('cargoSyncSlider');
+    function setAllCargoTanks(pctVal) {
+      const pctFloat = Math.max(0, Math.min(1, parseFloat(pctVal) / 100));
+      cirState.cargoTanks.forEach((ct, idx) => {
+        ct.fillPct = pctFloat;
+        const s = document.getElementById(`cargoSlider_${idx}`);
         if (s) s.value = Math.round(pctFloat * 100);
-      }
+      });
       updateCirFromTanks();
     }
 
