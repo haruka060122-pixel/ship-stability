@@ -3,26 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>雙船型壓載水與自由液面效應即時模擬器 v23 (完整修復版)</title>
-  <!-- Tailwind CSS -->
+  <title>雙船型壓載水與自由液面效應即時模擬器 v24</title>
+  <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Three.js 與 OrbitControls -->
+  <!-- Three.js 與 OrbitControls (r128) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <style>
     :root {
-      --bg-main: #06111c;
-      --bg-card: #0c1d2d;
-      --bg-sub: #081623;
-      --border: #1d394c;
+      --bg-main: #07111c;
+      --bg-header: rgba(7, 17, 28, 0.94);
+      --bg-card: #0e1c2b;
+      --bg-sub: #081523;
+      --bg-vp: #060f19;
+      --border: #1e3347;
+      --text-main: #f1f5f9;
+      --text-sub: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent-cyan: #38bdf8;
+      --accent-amber: #facc15;
       --port-red: #f87171;
       --stbd-green: #4ade80;
-      --water-full: #38bdf8;
-      --water-free: #facc15;
-      --text-main: #f1f5f9;
-      --text-muted: #94a3b8;
+      --btn-bg: #132538;
+      --btn-border: #243b53;
+      --btn-text: #cbd5e1;
+      --input-bg: #13263a;
+      --input-text: #facc15;
       --font-ui: "Microsoft JhengHei", "PingFang TC", system-ui, -apple-system, sans-serif;
       --font-num: "Consolas", "SFMono-Regular", Menlo, monospace;
+    }
+
+    /* 日間模式：高對比淺藍圖白底配色 */
+    [data-theme="light"] {
+      --bg-main: #eef2f6;
+      --bg-header: rgba(255, 255, 255, 0.96);
+      --bg-card: #ffffff;
+      --bg-sub: #f8fafc;
+      --bg-vp: #e6eef5;
+      --border: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #334155;
+      --text-muted: #475569;
+      --accent-cyan: #0284c7;
+      --accent-amber: #d97706;
+      --port-red: #dc2626;
+      --stbd-green: #16a34a;
+      --btn-bg: #ffffff;
+      --btn-border: #cbd5e1;
+      --btn-text: #334155;
+      --input-bg: #fef9c3;
+      --input-text: #b45309;
     }
 
     * { box-sizing: border-box; }
@@ -32,48 +62,52 @@
       color: var(--text-main);
       font-family: var(--font-ui);
       overflow-x: hidden;
-      padding-bottom: 40px;
+      padding-bottom: 44px;
+      transition: background 0.2s ease, color 0.2s ease;
     }
-
     .font-num { font-family: var(--font-num); }
 
-    /* 按鈕樣式 */
     .ctrl-btn {
-      background: #10263a;
-      color: var(--text-muted);
-      border: 1px solid var(--border);
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border: 1px solid var(--btn-border);
       border-radius: 10px;
-      padding: 6px 12px;
-      font-size: 13px;
+      padding: 6px 11px;
+      font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.15s ease;
+      white-space: nowrap;
     }
-    .ctrl-btn:hover { color: #fff; border-color: var(--water-full); }
+    .ctrl-btn:hover { color: var(--text-main); border-color: var(--accent-cyan); }
     .ctrl-btn.active {
-      background: linear-gradient(135deg, #0284c7, #0ea5e9);
-      color: #fff;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #06111c;
       border-color: #7dd3fc;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.35);
     }
     .ctrl-btn.alarm-on {
-      background: linear-gradient(135deg, #b45309, #d97706);
-      color: #fef3c7;
-      border-color: #fbbf24;
-      box-shadow: 0 0 12px rgba(251, 191, 36, 0.35);
+      background: linear-gradient(135deg, #b45309, #facc15);
+      color: #0b1120;
+      border-color: #fde047;
+      box-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
+    }
+    .ctrl-btn.water-on {
+      background: linear-gradient(135deg, #0369a1, #0ea5e9);
+      color: #f8fafc;
+      border-color: #38bdf8;
     }
 
-    /* 視窗容器 */
     .vp-box {
-      background: #040c14;
+      background: var(--bg-vp);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: 14px;
       overflow: hidden;
       position: relative;
-      height: 250px;
+      height: 275px;
     }
     @media (min-width: 768px) {
-      .vp-box { height: 290px; }
+      .vp-box { height: 330px; }
     }
     .vp-box canvas {
       display: block;
@@ -81,12 +115,22 @@
       height: 100%;
     }
 
-    /* 考題黃金底線輸入框 */
+    .hud-pill {
+      background: rgba(6, 15, 25, 0.86);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      color: #e2e8f0;
+    }
+    [data-theme="light"] .hud-pill {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: #94a3b8;
+      color: #0f172a;
+    }
+
     .exam-input {
-      background: #172736;
-      color: #fde047;
+      background: var(--input-bg);
+      color: var(--input-text);
       border: none;
-      border-bottom: 2.5px solid #f5c518;
+      border-bottom: 2.5px solid var(--accent-amber);
       border-radius: 6px 6px 2px 2px;
       font-family: var(--font-num);
       font-weight: 700;
@@ -94,144 +138,189 @@
       padding: 2px 6px;
       text-align: center;
       outline: none;
-      transition: background 0.15s;
     }
     .exam-input:focus {
-      background: #2b3019;
-      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.25);
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35);
     }
 
-    /* Excel 三段式配色 */
-    .sec-yellow { background: rgba(113, 63, 18, 0.18); border: 1px solid rgba(234, 179, 8, 0.45); }
-    .sec-green  { background: rgba(20, 83, 45, 0.20); border: 1px solid rgba(34, 197, 94, 0.40); }
-    .sec-blue   { background: rgba(12, 74, 110, 0.24); border: 1px solid rgba(56, 189, 248, 0.45); }
+    .surface-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .surface-sub {
+      background: var(--bg-sub);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
 
-    /* 紅閃動畫（負穩度 GM <= 0） */
+    input[type="range"].tank-slider {
+      width: 100%;
+      accent-color: var(--accent-amber);
+      cursor: pointer;
+    }
+
     @keyframes dangerPulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); border-color: #ef4444; }
-      50%      { box-shadow: 0 0 16px 2px rgba(239, 68, 68, 0.8); border-color: #fca5a5; }
+      50%      { box-shadow: 0 0 14px 2px rgba(239, 68, 68, 0.8); border-color: #fca5a5; }
     }
     .pulse-danger {
       animation: dangerPulse 0.9s infinite;
       background: rgba(127, 29, 29, 0.45) !important;
     }
-
-    /* 滑桿 */
-    input[type="range"].tank-slider {
-      width: 100%;
-      accent-color: #facc15;
-      cursor: pointer;
-    }
   </style>
 </head>
 <body>
 
-  <!-- 1. 頂部控制列 -->
-  <header class="sticky top-0 z-40 bg-[#081726]/95 backdrop-blur border-b border-[#1d394c] px-3 py-2.5 sm:px-5">
+  <!-- 1. 頂部控制列（手機直式自動換行，無文字重疊） -->
+  <header class="sticky top-0 z-40 backdrop-blur border-b px-3 py-2.5 sm:px-5"
+          style="background: var(--bg-header); border-color: var(--border);">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <span class="text-lg">🚢</span>
-        <h1 class="text-sm sm:text-base font-bold text-slate-100 leading-tight">
-          雙船型壓載水與自由液面效應即時模擬器 v23 (完整修復版)
+        <h1 class="text-sm sm:text-base font-bold leading-tight" style="color: var(--text-main);">
+          雙船型壓載水與自由液面效應即時模擬器 v24
         </h1>
       </div>
       <div class="flex flex-wrap items-center gap-1.5">
         <button id="btnHullBox" class="ctrl-btn" onclick="switchHull('box')">🟦 廂型船體</button>
         <button id="btnHullTri" class="ctrl-btn active" onclick="switchHull('triangle')">🔻 三角形船體</button>
+        <button id="btnWaterline" class="ctrl-btn water-on" onclick="toggleWaterline()">🌊 水平面：開</button>
         <button id="btnSound" class="ctrl-btn" onclick="toggleSound()">🔇 警報音：關</button>
+        <button id="btnTheme" class="ctrl-btn" onclick="toggleTheme()">🌙 夜間</button>
       </div>
     </div>
   </header>
 
   <main class="max-w-7xl mx-auto px-3 sm:px-5 pt-3 space-y-3">
 
-    <!-- 2. 雙視窗（桌面版左右 50/50 並排，手機直式上下堆疊） -->
+    <!-- 2. 置頂 50/50 雙視窗 -->
     <section class="grid grid-cols-1 md:grid-cols-2 gap-3">
-      <!-- 3D 透視圖 -->
+      <!-- 左側：3D 透視圖 -->
       <div class="vp-box" id="vp3dBox">
-        <div class="absolute top-2 left-2 z-10 text-[11px] font-bold text-slate-300 bg-[#05101b]/85 border border-sky-400/30 px-2.5 py-1 rounded-md pointer-events-none">
-          3D 透視圖（船艉 -Z → 船艏 +Z）
+        <div class="absolute top-2 left-2 right-2 z-10 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
+          <div class="hud-pill text-[11px] font-bold px-2.5 py-1 rounded-md">
+            3D 透視圖 (船艉 -Z → 船艏 +Z)
+          </div>
+          <div id="hud3dDim" class="hud-pill font-num text-[11px] font-bold px-2.5 py-1 rounded-md leading-tight" style="color: var(--accent-cyan);">
+            L=12m B=15m H=1.0m | 每格 = 1 × 1 m
+          </div>
         </div>
         <div class="absolute bottom-2 left-2 z-10 flex gap-1.5">
-          <button class="bg-[#0d2236]/90 hover:bg-[#173957] text-slate-200 border border-[#28506c] text-[11px] font-bold px-2.5 py-1 rounded-md cursor-pointer" onclick="setCam('iso')">立體</button>
-          <button class="bg-[#0d2236]/90 hover:bg-[#173957] text-slate-200 border border-[#28506c] text-[11px] font-bold px-2.5 py-1 rounded-md cursor-pointer" onclick="setCam('stern')">船艉向艏</button>
-          <button class="bg-[#0d2236]/90 hover:bg-[#173957] text-slate-200 border border-[#28506c] text-[11px] font-bold px-2.5 py-1 rounded-md cursor-pointer" onclick="setCam('top')">俯視</button>
+          <button class="hud-pill text-[11px] font-bold px-2.5 py-1 rounded-md cursor-pointer" onclick="setCam('iso')">立體</button>
+          <button class="hud-pill text-[11px] font-bold px-2.5 py-1 rounded-md cursor-pointer" onclick="setCam('stern')">船艉向艏</button>
+          <button class="hud-pill text-[11px] font-bold px-2.5 py-1 rounded-md cursor-pointer" onclick="setCam('top')">俯視</button>
+        </div>
+        <div id="hud3dSink" class="hud-pill font-num text-[11px] font-bold px-2.5 py-1 rounded-md absolute bottom-2 right-2 z-10 pointer-events-none" style="color: var(--accent-amber);">
+          Δd: 0.000 m
         </div>
       </div>
 
-      <!-- 2D 橫剖面圖 -->
+      <!-- 右側：2D 橫剖面圖 -->
       <div class="vp-box" id="vp2dBox">
         <canvas id="canvas2d"></canvas>
-        <div class="absolute top-2 left-2 z-10 text-[11px] font-bold text-slate-300 bg-[#05101b]/85 border border-sky-400/30 px-2.5 py-1 rounded-md pointer-events-none">
-          2D 橫剖面（船艉向艏）
-        </div>
-        <div id="lblHeel2D" class="absolute top-2 right-2 z-10 font-num text-xs font-bold text-amber-300 bg-[#05101b]/90 border border-amber-400/40 px-2.5 py-1 rounded-md pointer-events-none">
-          左傾 0.00°
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. 圖例與狀態列指標卡 -->
-    <section class="bg-[#0c1d2d] border border-[#1d394c] rounded-xl p-3 space-y-2.5">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-bold px-1">
-        <span class="text-[#f87171]">◀ 左舷 PORT（1P / 左1）</span>
-        <span class="text-slate-400 font-normal">滿艙亮藍 ｜ 半滿琥珀金＋水平自由液面</span>
-        <span class="text-[#4ade80]">右舷 STBD（1S / 右1）▶</span>
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <div class="bg-[#081623] border border-[#1d394c] rounded-lg p-2.5 text-center">
-          <div class="text-[11px] text-slate-400">排水量 Δ</div>
-          <div id="kpiDelta" class="font-num text-lg font-bold text-slate-100 mt-0.5">8000.0 t</div>
-        </div>
-        <div class="bg-[#081623] border border-[#1d394c] rounded-lg p-2.5 text-center">
-          <div class="text-[11px] text-slate-400">FSM損 (FSC)</div>
-          <div id="kpiFSC" class="font-num text-lg font-bold text-sky-300 mt-0.5">0.000 m</div>
-        </div>
-        <div id="kpiGMCard" class="bg-[#081623] border border-[#1d394c] rounded-lg p-2.5 text-center">
-          <div class="text-[11px] text-slate-400">修正後 GM_new</div>
-          <div id="kpiGM" class="font-num text-lg font-bold text-emerald-300 mt-0.5">0.500 m</div>
-        </div>
-        <div id="kpiHeelCard" class="bg-emerald-950/50 border border-emerald-500/50 rounded-lg p-2.5 text-center">
-          <div id="kpiAlarmTxt" class="text-[11px] font-bold text-emerald-300">正常 (&lt;5°)</div>
-          <div id="kpiHeel" class="font-num text-lg font-bold text-emerald-300 mt-0.5">左傾 0.00°</div>
+        <div class="absolute top-2 left-2 right-2 z-10 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
+          <div class="hud-pill text-[11px] font-bold px-2.5 py-1 rounded-md">
+            2D 橫剖面 (船艉向艏)
+          </div>
+          <div id="lblHeel2D" class="hud-pill font-num text-xs font-bold px-2.5 py-1 rounded-md" style="color: var(--accent-amber);">
+            左傾 0.00°
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- 4. 互動式考題欄位（完整保留、不可遺漏） -->
-    <section class="bg-[#0c1d2d] border border-amber-500/40 rounded-xl p-3.5 sm:p-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 id="examTitle" class="text-sm font-bold text-amber-300">
+    <!-- 3. 數據摘要儀表板（含即時浮沉 ΔW / TPC / Δd） -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+      <!-- 排水量與基本穩度 -->
+      <div class="surface-card px-3.5 py-2.5 flex items-center justify-between" style="border-left: 4px solid var(--accent-amber);">
+        <div>
+          <div class="text-[11px] font-bold" style="color: var(--accent-amber);">一、排水量與穩度</div>
+          <div class="text-xs mt-0.5 font-num" style="color: var(--text-sub);">
+            KM <b id="barKM">7.5</b>m ｜ KG <b id="barKG">7.0</b>m
+          </div>
+        </div>
+        <div class="text-right font-num">
+          <div class="text-base font-bold" id="barDelta" style="color: var(--text-main);">8000.0 t</div>
+          <div class="text-[11px]" id="barWOut" style="color: var(--text-muted);">ΔW: 0.00 t</div>
+        </div>
+      </div>
+
+      <!-- 即時上浮／下沉 (吃水變化 Δd & TPC) -->
+      <div class="surface-card px-3.5 py-2.5 flex items-center justify-between" style="border-left: 4px solid #38bdf8;">
+        <div>
+          <div class="text-[11px] font-bold" style="color: var(--accent-cyan);">二、吃水變化與 TPC</div>
+          <div class="text-xs mt-0.5 font-num" style="color: var(--text-sub);">
+            TPC: <b id="barTPC">0.923</b> t/cm
+          </div>
+        </div>
+        <div class="text-right font-num">
+          <div class="text-base font-bold" id="barDraftDelta" style="color: var(--accent-cyan);">0.000 m</div>
+          <div class="text-[11px] font-sans font-bold" id="barSinkLabel" style="color: var(--text-muted);">吃水平衡</div>
+        </div>
+      </div>
+
+      <!-- 自由液面效應 -->
+      <div class="surface-card px-3.5 py-2.5 flex items-center justify-between" style="border-left: 4px solid var(--stbd-green);">
+        <div>
+          <div class="text-[11px] font-bold" style="color: var(--stbd-green);">三、自由液面效應</div>
+          <div class="text-xs mt-0.5 font-num" style="color: var(--text-sub);">
+            FSM <b id="barFSM">0.0</b> t·m ｜ 損 <b id="barFSC">0.000</b>m
+          </div>
+        </div>
+        <div class="text-right font-num">
+          <div class="text-[11px]" style="color: var(--stbd-green);">GM'</div>
+          <div class="text-base font-bold" id="barGM" style="color: var(--stbd-green);">0.500 m</div>
+        </div>
+      </div>
+
+      <!-- 橫傾角 θ 與安全狀態 -->
+      <div id="barAlarmCard" class="surface-card px-3.5 py-2.5 flex items-center justify-between" style="border-left: 4px solid var(--accent-cyan);">
+        <div>
+          <div class="text-[11px] font-bold" style="color: var(--accent-cyan);">四、橫傾角 θ 與警報</div>
+          <div id="barAlarmBadge" class="text-xs font-bold mt-0.5" style="color: var(--stbd-green);">正常：未達 5°</div>
+        </div>
+        <div class="text-right font-num">
+          <div class="text-lg font-bold" id="barHeel" style="color: var(--accent-cyan);">0.00°</div>
+          <div class="text-[11px] font-sans font-bold" id="barDir" style="color: var(--accent-amber);">正浮</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 互動式考題欄位（全自由輸入，無下拉選單） -->
+    <section class="surface-card p-3.5 sm:p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <h2 id="examTitle" class="text-sm font-bold" style="color: var(--accent-amber);">
           互動式考題欄位｜三角形船體（套用時自動重置其餘艙為 100% 滿艙）
         </h2>
-        <span id="examBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/40">
-          標準海事考題格式
+        <span class="text-[11px] font-num px-2 py-0.5 rounded"
+              style="color: var(--text-muted); border: 1px solid var(--border);">
+          全自由輸入
         </span>
       </div>
 
-      <div class="bg-[#071522] border border-[#2a4559] rounded-lg p-3.5 text-sm sm:text-[15px] leading-[2.3] text-slate-200">
-        某<span id="examHullLabel">三角形船體</span>在壓載水艙原本均裝滿海水（比重
-        <input id="inRho" type="number" step="0.001" value="1.025" class="exam-input w-16" />
-        ）的情況下，排水量 Δ =
-        <input id="inW" type="number" step="100" value="8000" class="exam-input w-20" /> 噸，
+      <div class="surface-sub p-3.5 text-sm sm:text-[15px] leading-[2.3]" style="color: var(--text-sub);">
+        某<span id="examHullLabel">三角形船體</span>壓載水艙原均裝滿海水（比重
+        <input id="inRho" type="number" step="0.001" value="1.025" class="exam-input w-16" oninput="recalc()" />
+        ），排水量 Δ =
+        <input id="inW" type="number" step="100" value="8000" class="exam-input w-20" oninput="recalc()" /> t，
         KM =
-        <input id="inKM" type="number" step="0.1" value="7.5" class="exam-input w-14" /> 公尺，
+        <input id="inKM" type="number" step="0.1" value="7.5" class="exam-input w-14" oninput="recalc()" /> m，
         KG =
-        <input id="inKG" type="number" step="0.1" value="7.0" class="exam-input w-14" /> 公尺。
-        壓載水艙長 L =
-        <input id="inL" type="number" step="0.5" value="12" class="exam-input w-14" /> 公尺、
+        <input id="inKG" type="number" step="0.1" value="7.0" class="exam-input w-14" oninput="recalc()" /> m。
+        艙長 L =
+        <input id="inL" type="number" step="0.5" value="12" class="exam-input w-14" oninput="recalc()" /> m、
         寬 B =
-        <input id="inB" type="number" step="0.5" value="15" class="exam-input w-14" /> 公尺、
+        <input id="inB" type="number" step="0.5" value="15" class="exam-input w-14" oninput="recalc()" /> m、
         高 H =
-        <input id="inH" type="number" step="0.1" value="1.0" class="exam-input w-14" /> 公尺，
-        由縱向水密隔艙分隔為
+        <input id="inH" type="number" step="0.1" value="1.0" class="exam-input w-14" oninput="recalc()" /> m，
+        分艙數
         <input id="inTankCount" type="number" min="2" max="6" step="2" value="2" class="exam-input w-12" onchange="onTankCountChange()" />
-        個艙間。若進行抽水作業：
-        <input id="inExamTarget" type="text" value="右1" placeholder="如 右1 / 1S" class="exam-input w-20" onkeydown="if(event.key==='Enter') applyExamValues()" />
+        艙。抽水目標艙：
+        <input id="inExamTarget" type="text" value="右1" placeholder="右1 / 1S" class="exam-input w-20" onkeydown="if(event.key==='Enter') applyExamValues()" />
         抽出
         <input id="inExamPct" type="number" min="0" max="100" step="1" value="50" class="exam-input w-14" onkeydown="if(event.key==='Enter') applyExamValues()" />
-        %，試求船舶橫傾角度 θ。
+        %，試求船舶橫傾角 θ 與吃水變化 Δd。
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
@@ -239,91 +328,89 @@
           <button class="ctrl-btn alarm-on" onclick="applyExamValues()">⚡ 套用考題數值</button>
           <button class="ctrl-btn" onclick="resetAllFull()">全部滿艙重置</button>
         </div>
-        <span id="examApplyStatus" class="text-xs text-slate-400 font-num">
-          提示：支援輸入 右1 / 1S / 左1 / 1P（套用時自動重置其餘艙為 100% 滿艙）
+        <span id="examApplyStatus" class="text-xs font-num" style="color: var(--text-muted);">
+          支援輸入：右1 / 1S / 左1 / 1P
         </span>
       </div>
     </section>
 
-    <!-- 5. 壓載水艙個別控制滑桿區（拖曳時原地更新數值文字，不重建 DOM） -->
-    <section class="bg-[#0c1d2d] border border-[#1d394c] rounded-xl p-3.5 sm:p-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 class="text-sm font-bold text-sky-300">壓載水艙個別控制滑桿（0% 滿艙 ～ 100% 空艙）</h2>
-        <span class="text-xs text-slate-400">拖曳滑桿可即時觀察 3D / 2D 自由液面與傾角變化</span>
+    <!-- 5. 各艙抽出比例滑桿控制 -->
+    <section class="surface-card p-3.5 sm:p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <h2 class="text-sm font-bold" style="color: var(--accent-cyan);">各艙抽出比例控制（0% 滿艙 ～ 100% 空艙）</h2>
+        <span id="formulaHint" class="text-[11px] font-num" style="color: var(--text-muted);">i = L·bₜ³/36 ｜ tcg = ±bₜ/3</span>
       </div>
       <div id="tankSliderGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-    </section>
-
-    <!-- Excel 風格三段式儀表板 -->
-    <section class="grid grid-cols-1 lg:grid-cols-3 gap-3">
-      <!-- 一、輸入變動值（黃） -->
-      <div class="sec-yellow rounded-xl p-3.5">
-        <h3 class="text-xs font-bold text-amber-300 pb-2 mb-2 border-b border-amber-400/25">一、輸入變動值（黃色底）</h3>
-        <div class="space-y-1.5 text-xs">
-          <div class="flex justify-between"><span class="text-slate-300">原排水量 W</span><span id="exW" class="font-num font-bold text-amber-200">8000.0 t</span></div>
-          <div class="flex justify-between"><span class="text-slate-300">原 KM / KG</span><span id="exKMKG" class="font-num font-bold text-amber-200">7.50 / 7.00 m</span></div>
-          <div class="flex justify-between"><span class="text-slate-300">總抽出水量 w</span><span id="exw" class="font-num font-bold text-amber-200">0.00 t</span></div>
-          <div class="flex justify-between"><span class="text-slate-300">單艙尺寸 (L × bₜ × H)</span><span id="exDim" class="font-num font-bold text-amber-200">12 × 7.5 × 1.0 m</span></div>
-          <div class="flex justify-between"><span class="text-slate-300">海水比重 ρ</span><span id="exRho" class="font-num font-bold text-amber-200">1.025 t/m³</span></div>
-        </div>
-      </div>
-
-      <!-- 二、自動計算（綠） -->
-      <div class="sec-green rounded-xl p-3.5">
-        <h3 class="text-xs font-bold text-emerald-300 pb-2 mb-2 border-b border-emerald-400/25">二、自動計算（綠色底）</h3>
-        <div class="space-y-1.5 text-xs">
-          <div class="flex justify-between"><span class="text-slate-300">慣性矩公式 Σi</span><span id="exIFormula" class="font-num text-emerald-200">L·bₜ³/36</span></div>
-          <div class="flex justify-between"><span class="text-slate-300">自由液面慣性矩 Σi</span><span id="exI" class="font-num font-bold text-emerald-200">0.00 m⁴</span></div>
-          <div class="flex justify-between"><span class="text-slate-300">自由液面力矩 FSM = ρ·i</span><span id="exFSM" class="font-num font-bold text-emerald-200">0.00 t·m</span></div>
-          <div class="flex justify-between"><span class="text-slate-300">自由液面損失 FSC = FSM/Δ</span><span id="exFSC" class="font-num font-bold text-emerald-200">0.000 m</span></div>
-          <div class="flex justify-between"><span class="text-slate-300">重心垂直移量 GG₁</span><span id="exGG1" class="font-num font-bold text-emerald-200">0.000 m</span></div>
-          <div class="flex justify-between"><span class="text-slate-300">橫向力臂 tcg / G₂Gv</span><span id="exTCG" class="font-num font-bold text-emerald-200">±2.50 m / 0.000 m</span></div>
-        </div>
-      </div>
-
-      <!-- 三、最終答案（藍） -->
-      <div class="sec-blue rounded-xl p-3.5">
-        <h3 class="text-xs font-bold text-sky-300 pb-2 mb-2 border-b border-sky-400/25">三、最終答案（藍色底）</h3>
-        <div class="space-y-1.5 text-xs">
-          <div class="flex justify-between"><span class="text-slate-300">原穩心高度 GM₀</span><span id="exGM0" class="font-num font-bold text-sky-200">0.500 m</span></div>
-          <div class="flex justify-between"><span class="text-slate-300">修正後 GM_new</span><span id="exGMNew" class="font-num font-bold text-sky-200">0.500 m</span></div>
-          <div class="flex justify-between"><span class="text-slate-300">tan θ = G₂Gv / GM_new</span><span id="exTan" class="font-num font-bold text-sky-200">0.00000</span></div>
-          <div class="flex justify-between items-center pt-1.5 border-t border-sky-400/20">
-            <span class="text-slate-200 font-bold">船舶橫傾角 θ</span>
-            <span id="exHeel" class="font-num text-xl font-bold text-sky-300">正浮 0.00°</span>
-          </div>
-          <div class="flex justify-between items-center">
-            <span class="text-slate-300">安全狀態</span>
-            <span id="exAlarm" class="font-bold text-emerald-300">正常：未達 5°</span>
-          </div>
-        </div>
-      </div>
     </section>
 
   </main>
 
   <script>
-    // ==================== 船型預設值 ====================
+    // ==================== 預設考題參數 ====================
     const PRESETS = {
       triangle: {
         name: '三角形船體',
         W: 8000, KM: 7.5, KG: 7.0, rho: 1.025,
         L: 12, B: 15, H: 1.0, tankCount: 2,
-        targetId: '1S', targetPct: 50
+        targetText: '右1', targetPct: 50
       },
       box: {
         name: '廂型船體',
         W: 10000, KM: 8.2, KG: 7.4, rho: 1.025,
         L: 16, B: 18, H: 1.2, tankCount: 2,
-        targetId: '1S', targetPct: 50
+        targetText: '右1', targetPct: 50
       }
     };
 
     let currentHull = 'triangle';
+    let currentTheme = 'dark';
+    let showWaterline = true;
     let tanks = [];
-    let state = { isTri: true, heelDeg: 0, gmNew: 0.5 };
+    let state = {
+      isTri: true, heelDeg: 0, gmNew: 0.5,
+      L: 12, B: 15, H: 1.0, bt: 7.5,
+      deltaW: 0, tpc: 0.923, deltaD: 0
+    };
 
-    // ==================== 輕量 Web Audio API 警報音系統 ====================
+    // ==================== rAF 節流排程 ====================
+    let renderQueued = false;
+    function queueRender() {
+      if (renderQueued) return;
+      renderQueued = true;
+      requestAnimationFrame(() => {
+        renderQueued = false;
+        rebuild3D();
+        draw2D();
+      });
+    }
+
+    // ==================== 日／夜間與水平面切換 ====================
+    function isLight() { return currentTheme === 'light'; }
+
+    function toggleTheme() {
+      currentTheme = isLight() ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      document.getElementById('btnTheme').textContent = isLight() ? '☀️ 日間' : '🌙 夜間';
+      const bgHex = isLight() ? 0xe6eef5 : 0x060f19;
+      if (scene) {
+        scene.background = new THREE.Color(bgHex);
+        if (scene.fog) scene.fog.color.setHex(bgHex);
+      }
+      rebuild3DFloorGrid();
+      rebuild3DWaterline();
+      queueRender();
+    }
+
+    function toggleWaterline() {
+      showWaterline = !showWaterline;
+      const btn = document.getElementById('btnWaterline');
+      btn.textContent = showWaterline ? '🌊 水平面：開' : '🌊 水平面：關';
+      btn.classList.toggle('water-on', showWaterline);
+      if (waterlineGroup) waterlineGroup.visible = showWaterline;
+      queueRender();
+    }
+
+    // ==================== Web Audio API 三段式警報音 ====================
     let audioCtx = null;
     let soundOn = false;
     let lastAlarmLv = 'ok';
@@ -341,14 +428,7 @@
       } else {
         btn.textContent = '🔇 警報音：關';
         btn.classList.remove('alarm-on');
-        stopAlarmTimer();
-      }
-    }
-
-    function stopAlarmTimer() {
-      if (alarmTimer) {
-        clearInterval(alarmTimer);
-        alarmTimer = null;
+        if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
       }
     }
 
@@ -364,27 +444,22 @@
         gain.connect(audioCtx.destination);
         osc.start();
         osc.stop(audioCtx.currentTime + dur);
-      } catch (e) {
-        // 忽略行動瀏覽器音訊限制
-      }
+      } catch (e) {}
     }
 
     function updateAlarmSound(lv, force = false) {
       if (!force && lv === lastAlarmLv) return;
       lastAlarmLv = lv;
-      stopAlarmTimer();
+      if (alarmTimer) { clearInterval(alarmTimer); alarmTimer = null; }
       if (!soundOn || lv === 'ok') return;
 
       const fire = () => {
         if (lv === 'warn') {
-          // 黃色警報 5°-15°：單聲 740Hz sine
           playTone(740, 0.18, 'sine', 0.12);
         } else if (lv === 'danger') {
-          // 紅色警報 >15°：雙音 880Hz + 660Hz square
           playTone(880, 0.13, 'square', 0.08);
           setTimeout(() => playTone(660, 0.17, 'square', 0.08), 160);
         } else if (lv === 'gm_neg') {
-          // 負穩度 GM<=0：低沉雙音 320Hz + 240Hz sawtooth
           playTone(320, 0.24, 'sawtooth', 0.10);
           setTimeout(() => playTone(240, 0.24, 'sawtooth', 0.10), 270);
         }
@@ -393,20 +468,70 @@
       alarmTimer = setInterval(fire, lv === 'warn' ? 2200 : 1200);
     }
 
-    // ==================== Three.js 3D 場景初始化 ====================
-    let scene, camera, renderer, controls, shipGroup;
+    // ==================== Three.js 3D 場景 ====================
+    let scene, camera, renderer, controls, shipGroup, floorGridGroup, waterlineGroup, waterlineTex;
     const vp3dBox = document.getElementById('vp3dBox');
     const vp2dBox = document.getElementById('vp2dBox');
+    const SCALE_L = 12, SCALE_B = 6.4, SCALE_H = 2.6, TANK_H = 1.1;
+
+    function clearGroup(group) {
+      if (!group) return;
+      while (group.children.length > 0) {
+        const obj = group.children.pop();
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+          else obj.material.dispose();
+        }
+      }
+    }
+
+    // 動態生成 Canvas 波紋貼圖，讓 3D 水平面清晰立體
+    function createWaterTexture(light) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+
+      ctx.fillStyle = light ? '#0284c7' : '#0369a1';
+      ctx.fillRect(0, 0, 256, 256);
+
+      for (let y = 0; y < 256; y += 16) {
+        ctx.strokeStyle = light ? 'rgba(224, 242, 254, 0.60)' : 'rgba(56, 189, 248, 0.48)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let x = 0; x <= 256; x += 8) {
+          const wy = y + Math.sin((x / 256) * Math.PI * 2 + y * 0.1) * 4;
+          if (x === 0) ctx.moveTo(x, wy);
+          else ctx.lineTo(x, wy);
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = light ? 'rgba(255, 255, 255, 0.34)' : 'rgba(125, 211, 252, 0.28)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 256; i += 64) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(36, 36);
+      return tex;
+    }
 
     function init3D() {
+      const bgHex = isLight() ? 0xe6eef5 : 0x060f19;
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x040c14);
+      scene.background = new THREE.Color(bgHex);
+      scene.fog = new THREE.FogExp2(bgHex, 0.016);
 
       const w = Math.max(vp3dBox.clientWidth || 360, 160);
-      const h = Math.max(vp3dBox.clientHeight || 250, 160);
-      // CRITICAL: near=0.5, far=200 提升 depths 緩衝精度，消除 Z-fighting
-      camera = new THREE.PerspectiveCamera(40, w / h, 0.5, 200);
-      camera.position.set(9.5, 7.0, -18.5);
+      const h = Math.max(vp3dBox.clientHeight || 275, 160);
+      camera = new THREE.PerspectiveCamera(40, w / h, 0.5, 300);
+      camera.position.set(9.5, 6.2, -18.5);
 
       renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -422,19 +547,113 @@
       dir.position.set(10, 18, -14);
       scene.add(dir);
 
-      const grid = new THREE.GridHelper(32, 16, 0x1e3a4a, 0x0b1f30);
-      grid.position.y = -1.6;
-      scene.add(grid);
+      floorGridGroup = new THREE.Group();
+      floorGridGroup.position.y = -1.6;
+      scene.add(floorGridGroup);
+
+      // 絕對水平的海平面群組（高度固定不動，由船體本身上下浮沉）
+      waterlineGroup = new THREE.Group();
+      waterlineGroup.position.y = -0.15;
+      scene.add(waterlineGroup);
 
       shipGroup = new THREE.Group();
       scene.add(shipGroup);
+
+      rebuild3DWaterline();
 
       window.addEventListener('resize', handleResize);
       animate();
     }
 
+    function rebuild3DWaterline() {
+      if (!waterlineGroup) return;
+      clearGroup(waterlineGroup);
+      if (waterlineTex) {
+        waterlineTex.dispose();
+        waterlineTex = null;
+      }
+
+      const light = isLight();
+      waterlineTex = createWaterTexture(light);
+
+      // 1. 高對比半透明波紋海平面
+      const wlGeo = new THREE.PlaneGeometry(260, 260);
+      wlGeo.rotateX(-Math.PI / 2);
+      const wlMat = new THREE.MeshBasicMaterial({
+        map: waterlineTex,
+        transparent: true,
+        opacity: light ? 0.36 : 0.42,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+        fog: true
+      });
+      const wlMesh = new THREE.Mesh(wlGeo, wlMat);
+      wlMesh.renderOrder = 0.5;
+      waterlineGroup.add(wlMesh);
+
+      // 2. 清晰海面參考細網格
+      const wlGrid = new THREE.GridHelper(
+        180, 45,
+        light ? 0x0369a1 : 0x38bdf8,
+        light ? 0x0ea5e9 : 0x0284c7
+      );
+      wlGrid.material.transparent = true;
+      wlGrid.material.opacity = light ? 0.35 : 0.32;
+      wlGrid.position.y = 0.01;
+      wlGrid.renderOrder = 0.6;
+      waterlineGroup.add(wlGrid);
+
+      waterlineGroup.visible = showWaterline;
+    }
+
+    // 無限延伸 1 × 1 m 地板網格（單邊至少 120 格，每 5 m 主線加亮）
+    function rebuild3DFloorGrid() {
+      if (!floorGridGroup) return;
+      clearGroup(floorGridGroup);
+
+      const realL = Math.max(state.L || 12, 1);
+      const realB = Math.max(state.B || 15, 1);
+      const stepX = SCALE_B / realB;
+      const stepZ = SCALE_L / realL;
+
+      const halfX = Math.max(120, Math.ceil(realB / 2) + 100);
+      const halfZ = Math.max(120, Math.ceil(realL / 2) + 100);
+      const maxX = halfX * stepX;
+      const maxZ = halfZ * stepZ;
+
+      const minorPos = [];
+      const majorPos = [];
+
+      for (let i = -halfX; i <= halfX; i++) {
+        const x = i * stepX;
+        (i % 5 === 0 ? majorPos : minorPos).push(x, 0, -maxZ, x, 0, maxZ);
+      }
+      for (let j = -halfZ; j <= halfZ; j++) {
+        const z = j * stepZ;
+        (j % 5 === 0 ? majorPos : minorPos).push(-maxX, 0, z, maxX, 0, z);
+      }
+
+      const minorGeo = new THREE.BufferGeometry();
+      minorGeo.setAttribute('position', new THREE.Float32BufferAttribute(minorPos, 3));
+      floorGridGroup.add(new THREE.LineSegments(
+        minorGeo,
+        new THREE.LineBasicMaterial({ color: isLight() ? 0xcbd5e1 : 0x0d2336, fog: true })
+      ));
+
+      const majorGeo = new THREE.BufferGeometry();
+      majorGeo.setAttribute('position', new THREE.Float32BufferAttribute(majorPos, 3));
+      floorGridGroup.add(new THREE.LineSegments(
+        majorGeo,
+        new THREE.LineBasicMaterial({ color: isLight() ? 0x64748b : 0x22445e, fog: true })
+      ));
+    }
+
     function animate() {
       requestAnimationFrame(animate);
+      if (waterlineTex && showWaterline) {
+        waterlineTex.offset.x += 0.002;
+        waterlineTex.offset.y += 0.0012;
+      }
       controls.update();
       renderer.render(scene, camera);
     }
@@ -442,7 +661,7 @@
     function handleResize() {
       if (!renderer || !camera) return;
       const w = Math.max(vp3dBox.clientWidth || 360, 160);
-      const h = Math.max(vp3dBox.clientHeight || 250, 160);
+      const h = Math.max(vp3dBox.clientHeight || 275, 160);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -450,26 +669,452 @@
     }
 
     function setCam(mode) {
-      if (mode === 'iso') camera.position.set(9.5, 7.0, -18.5);
-      else if (mode === 'stern') camera.position.set(0, 2.2, -19.5);
+      if (mode === 'iso') camera.position.set(9.5, 6.2, -18.5);
+      else if (mode === 'stern') camera.position.set(0, 1.8, -19.5);
       else if (mode === 'top') camera.position.set(0, 23, -0.1);
       controls.target.set(0, 0, 0);
       controls.update();
     }
 
-    // ==================== 嚴格釋放 Three.js 資源 ====================
-    function clearGroup(group) {
-      while (group.children.length > 0) {
-        const obj = group.children.pop();
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) {
-          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
-          else obj.material.dispose();
-        }
+    // ==================== 3D 船體與水艙重建（含即時浮沉位移） ====================
+    function rebuild3D() {
+      if (!shipGroup) return;
+      clearGroup(shipGroup);
+
+      const n = tanks.length;
+      const tw = SCALE_B / n;
+      const light = isLight();
+      const hullColor = light ? 0x0284c7 : 0x38bdf8;
+      const waterFullColor = light ? 0x0284c7 : 0x38bdf8;
+      const waterFreeColor = light ? 0xd97706 : 0xfacc15;
+      const portBorder = light ? 0xdc2626 : 0xf87171;
+      const stbdBorder = light ? 0x16a34a : 0x4ade80;
+
+      if (state.isTri) {
+        // 1. 三角形船體外框（船艉在 -Z，尖艏在 +Z）
+        const hullShape = new THREE.Shape();
+        hullShape.moveTo(-SCALE_B / 2, -SCALE_L / 2);
+        hullShape.lineTo(SCALE_B / 2, -SCALE_L / 2);
+        hullShape.lineTo(0, SCALE_L / 2);
+        hullShape.closePath();
+
+        const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: SCALE_H, bevelEnabled: false });
+        hullGeo.rotateX(-Math.PI / 2);
+        hullGeo.translate(0, -SCALE_H / 2, 0);
+
+        const hullMesh = new THREE.Mesh(
+          hullGeo,
+          new THREE.MeshBasicMaterial({
+            color: hullColor, transparent: true, opacity: light ? 0.10 : 0.06, depthWrite: false
+          })
+        );
+        hullMesh.renderOrder = 0;
+        shipGroup.add(hullMesh);
+
+        const hullLines = new THREE.LineSegments(
+          new THREE.EdgesGeometry(hullGeo),
+          new THREE.LineBasicMaterial({ color: hullColor })
+        );
+        hullLines.renderOrder = 3;
+        shipGroup.add(hullLines);
+
+        // 2. 貼合斜邊的各壓載水艙
+        const bowY = (x) => (SCALE_L / 2) - (Math.abs(x) / (SCALE_B / 2)) * SCALE_L;
+
+        tanks.forEach((t, idx) => {
+          const rem = (100 - t.pumpOutPct) / 100;
+          const isFree = rem > 0.001 && rem < 0.999;
+          const borderColor = t.side === 'port' ? portBorder : stbdBorder;
+
+          // 左舷 (1P, idx=0) 在螢幕左側，右舷 (1S, idx=n-1) 在螢幕右側
+          const xMin = -(SCALE_B / 2) + tw * idx;
+          const xMax = xMin + tw;
+
+          const tShape = new THREE.Shape();
+          tShape.moveTo(xMin, -SCALE_L / 2);
+          tShape.lineTo(xMax, -SCALE_L / 2);
+          tShape.lineTo(xMax, bowY(xMax));
+          if (xMin < 0 && xMax > 0) tShape.lineTo(0, SCALE_L / 2);
+          tShape.lineTo(xMin, bowY(xMin));
+          tShape.closePath();
+
+          const fGeo = new THREE.ExtrudeGeometry(tShape, { depth: TANK_H, bevelEnabled: false });
+          fGeo.rotateX(-Math.PI / 2);
+          fGeo.translate(0, -SCALE_H / 2, 0);
+          const fEdges = new THREE.EdgesGeometry(fGeo);
+          fGeo.dispose();
+          const fLines = new THREE.LineSegments(
+            fEdges,
+            new THREE.LineBasicMaterial({ color: isFree ? waterFreeColor : borderColor })
+          );
+          fLines.renderOrder = 2;
+          shipGroup.add(fLines);
+
+          if (rem > 0.001) {
+            const wh = Math.max(0.04, TANK_H * rem * 0.94);
+            const wGeo = new THREE.ExtrudeGeometry(tShape, { depth: wh, bevelEnabled: false });
+            wGeo.rotateX(-Math.PI / 2);
+
+            // 以各自 boundingBox 中心 (cx, cz) 內縮 0.95 並墊高 0.03 消除 Z-fighting
+            wGeo.computeBoundingBox();
+            const cx = (wGeo.boundingBox.min.x + wGeo.boundingBox.max.x) / 2;
+            const cz = (wGeo.boundingBox.min.z + wGeo.boundingBox.max.z) / 2;
+            wGeo.translate(-cx, 0, -cz);
+            wGeo.scale(0.95, 1, 0.95);
+            wGeo.translate(cx, -SCALE_H / 2 + 0.03, cz);
+
+            const wMesh = new THREE.Mesh(
+              wGeo,
+              new THREE.MeshBasicMaterial({
+                color: isFree ? waterFreeColor : waterFullColor,
+                transparent: true,
+                opacity: light ? (isFree ? 0.85 : 0.75) : (isFree ? 0.78 : 0.68),
+                side: THREE.FrontSide,
+                depthWrite: true
+              })
+            );
+            wMesh.renderOrder = 1;
+            shipGroup.add(wMesh);
+          }
+        });
+      } else {
+        // 廂型船體
+        const hullGeo = new THREE.BoxGeometry(SCALE_B, SCALE_H, SCALE_L);
+        const hullMesh = new THREE.Mesh(
+          hullGeo,
+          new THREE.MeshBasicMaterial({
+            color: hullColor, transparent: true, opacity: light ? 0.10 : 0.06, depthWrite: false
+          })
+        );
+        hullMesh.renderOrder = 0;
+        shipGroup.add(hullMesh);
+
+        const hullLines = new THREE.LineSegments(
+          new THREE.EdgesGeometry(hullGeo),
+          new THREE.LineBasicMaterial({ color: hullColor })
+        );
+        hullLines.renderOrder = 3;
+        shipGroup.add(hullLines);
+
+        tanks.forEach((t, idx) => {
+          const rem = (100 - t.pumpOutPct) / 100;
+          const xCenter = -(SCALE_B / 2) + tw * (idx + 0.5);
+          const isFree = rem > 0.001 && rem < 0.999;
+          const borderColor = t.side === 'port' ? portBorder : stbdBorder;
+
+          const fGeo = new THREE.BoxGeometry(tw * 0.98, TANK_H, SCALE_L * 0.98);
+          const fEdges = new THREE.EdgesGeometry(fGeo);
+          fGeo.dispose();
+          const fLines = new THREE.LineSegments(
+            fEdges,
+            new THREE.LineBasicMaterial({ color: isFree ? waterFreeColor : borderColor })
+          );
+          fLines.position.set(xCenter, -SCALE_H / 2 + TANK_H / 2, 0);
+          fLines.renderOrder = 2;
+          shipGroup.add(fLines);
+
+          if (rem > 0.001) {
+            const wh = Math.max(0.04, TANK_H * rem * 0.94);
+            const wGeo = new THREE.BoxGeometry(tw * 0.93, wh, SCALE_L * 0.93);
+            const wMesh = new THREE.Mesh(
+              wGeo,
+              new THREE.MeshBasicMaterial({
+                color: isFree ? waterFreeColor : waterFullColor,
+                transparent: true,
+                opacity: light ? (isFree ? 0.85 : 0.75) : (isFree ? 0.78 : 0.68),
+                side: THREE.FrontSide,
+                depthWrite: true
+              })
+            );
+            wMesh.position.set(xCenter, -SCALE_H / 2 + 0.03 + wh / 2, 0);
+            wMesh.renderOrder = 1;
+            shipGroup.add(wMesh);
+          }
+        });
       }
+
+      // 船體上下浮沉：Δd < 0 上浮 (shipGroup.position.y 向上增加)；Δd > 0 下沉 (向下減少)
+      // 套用視覺放大倍率 1.6，讓抽水造成的浮沉變化一眼可見
+      const visualHeaveY = Math.max(-0.9, Math.min(0.9, -(state.deltaD || 0) * 1.6));
+      shipGroup.position.y = visualHeaveY;
+
+      // 左傾 (heelDeg > 0) 時，畫面左側 (1P 藍色滿艙) 下沉、右側 (1S) 抬起
+      shipGroup.rotation.z = (Math.min(35, Math.max(-35, state.heelDeg)) * Math.PI) / 180;
     }
 
-    // ==================== 建立分艙與原地更新滑桿 ====================
+    // ==================== 2D 橫剖面（1×1 m 網格、水平面 WL、即時浮沉、尺寸線、比例尺） ====================
+    function draw2D() {
+      const canvas = document.getElementById('canvas2d');
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const W = Math.max(vp2dBox.clientWidth || 360, 160);
+      const H = Math.max(vp2dBox.clientHeight || 275, 160);
+      const targetW = Math.round(W * dpr);
+      const targetH = Math.round(H * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const light = isLight();
+      const cBg = light ? '#f8fafc' : '#060f19';
+      const cGridMinor = light ? 'rgba(100, 116, 139, 0.22)' : 'rgba(56, 189, 248, 0.10)';
+      const cGridMajor = light ? 'rgba(51, 65, 85, 0.42)' : 'rgba(56, 189, 248, 0.26)';
+      const cTickMinor = light ? 'rgba(71, 85, 105, 0.80)' : 'rgba(148, 163, 184, 0.72)';
+      const cTickMajor = light ? '#0f172a' : 'rgba(203, 213, 225, 0.92)';
+      const cHull = light ? '#0284c7' : '#38bdf8';
+      const cWaterFull = light ? '#0284c7' : '#38bdf8';
+      const cWaterFree = light ? '#d97706' : '#facc15';
+      const cWaterFreeFill = light ? 'rgba(217, 119, 6, 0.32)' : 'rgba(250, 204, 21, 0.34)';
+      const cPort = light ? '#dc2626' : '#f87171';
+      const cStbd = light ? '#16a34a' : '#4ade80';
+      const cText = light ? '#0f172a' : '#f1f5f9';
+      const cMuted = light ? '#334155' : '#cbd5e1';
+
+      ctx.fillStyle = cBg;
+      ctx.fillRect(0, 0, W, H);
+
+      const shipDrawW = Math.min(W * 0.60, 230);
+      const hullH = Math.min(H * 0.45, 114);
+      const tankH = hullH * 0.40;
+      const meterPerPx = Math.max(state.B || 15, 0.1) / Math.max(shipDrawW, 1);
+      const pxPerMeter = 1 / meterPerPx;
+      const gridPx = pxPerMeter;
+      const labelStep = (gridPx >= 26) ? 1 : (gridPx * 2 >= 26 ? 2 : 5);
+      const cx = W / 2;
+      const baseCy = H * 0.49;
+
+      // 依 Δd 計算 2D 船體上下浮沉位移 (Δd < 0 上浮 -> y 減少；視覺放大 2.2 倍讓浮沉更明顯)
+      const visualHeavePx = Math.max(-28, Math.min(28, (state.deltaD || 0) * pxPerMeter * 2.2));
+      const shipCy = baseCy + visualHeavePx;
+
+      // 1. 工程方格網 (1 × 1 m)
+      ctx.save();
+      ctx.font = '10px Consolas, monospace';
+
+      const maxStepsX = Math.ceil((W / 2) / gridPx);
+      for (let i = -maxStepsX; i <= maxStepsX; i++) {
+        const gx = cx + i * gridPx;
+        const isMajor = (i % 5 === 0);
+        ctx.strokeStyle = isMajor ? cGridMajor : cGridMinor;
+        ctx.lineWidth = isMajor ? 1.2 : 0.8;
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, H);
+        ctx.stroke();
+        if ((i % labelStep === 0) && gx > 20 && gx < W - 20) {
+          ctx.fillStyle = isMajor ? cTickMajor : cTickMinor;
+          ctx.textAlign = 'center';
+          ctx.fillText(i === 0 ? '0' : `${Math.abs(i)}m`, gx, H - 48);
+        }
+      }
+
+      const botYWorld = baseCy + hullH / 2;
+      const maxUp = Math.ceil(botYWorld / gridPx);
+      const maxDown = Math.ceil((H - botYWorld) / gridPx);
+      for (let j = -maxDown; j <= maxUp; j++) {
+        const gy = botYWorld - j * gridPx;
+        if (gy < 0 || gy > H) continue;
+        const isMajor = (j % 5 === 0);
+        ctx.strokeStyle = isMajor ? cGridMajor : cGridMinor;
+        ctx.lineWidth = isMajor ? 1.2 : 0.8;
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(W, gy);
+        ctx.stroke();
+        if (j > 0 && (j % labelStep === 0) && gy > 34 && gy < H - 56) {
+          ctx.fillStyle = isMajor ? cTickMajor : cTickMinor;
+          ctx.textAlign = 'left';
+          ctx.fillText(`${j}m`, 6, gy - 3);
+        }
+      }
+
+      ctx.fillStyle = cWaterFree;
+      ctx.font = 'bold 11px Consolas, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('每格 = 1 × 1 m', W - 12, H - 12);
+      ctx.restore();
+
+      // 2. 固定不動的 2D 水平面 (WL 水線與半透明水層)
+      const wlY = baseCy + hullH * 0.08;
+      if (showWaterline) {
+        ctx.save();
+        ctx.fillStyle = light ? 'rgba(2, 132, 199, 0.22)' : 'rgba(14, 165, 233, 0.26)';
+        ctx.fillRect(0, wlY, W, H - wlY);
+
+        ctx.strokeStyle = light ? '#0369a1' : '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([7, 4]);
+        ctx.beginPath();
+        ctx.moveTo(0, wlY);
+        ctx.lineTo(W, wlY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const sinkTxt = Math.abs(state.deltaD) < 0.0005
+          ? 'WL 水平面'
+          : (state.deltaD < 0 ? `WL 水平面 (上浮 ${state.deltaD.toFixed(3)} m)` : `WL 水平面 (下沉 +${state.deltaD.toFixed(3)} m)`);
+        ctx.fillStyle = light ? '#0369a1' : '#7dd3fc';
+        ctx.font = 'bold 10.5px "Microsoft JhengHei", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(sinkTxt, W - 8, wlY - 6);
+        ctx.restore();
+      }
+
+      // 3. 船體橫剖面（隨 Δd 上下浮沉、隨傾角旋轉）
+      const rollRad = -(Math.min(32, Math.max(-32, state.heelDeg)) * Math.PI) / 180;
+      ctx.save();
+      ctx.translate(cx, shipCy);
+      ctx.rotate(rollRad);
+
+      ctx.strokeStyle = light ? 'rgba(15, 23, 42, 0.25)' : 'rgba(255,255,255,0.22)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, -hullH * 0.68);
+      ctx.lineTo(0, hullH * 0.68);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const tw = shipDrawW / tanks.length;
+      const botY = hullH / 2;
+      tanks.forEach((t, idx) => {
+        const x0 = -shipDrawW / 2 + idx * tw;
+        const rem = (100 - t.pumpOutPct) / 100;
+        const isFull = rem >= 0.999;
+        const isEmpty = rem <= 0.001;
+
+        if (isFull) {
+          ctx.fillStyle = cWaterFull;
+          ctx.fillRect(x0 + 1, botY - tankH + 1, tw - 2, tankH - 2);
+        } else if (!isEmpty) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(x0 + 1, botY - tankH + 1, tw - 2, tankH - 2);
+          ctx.clip();
+          const fillH = tankH * rem;
+          const surfY = botY - fillH;
+          ctx.translate(x0 + tw / 2, surfY);
+          ctx.rotate(-rollRad);
+          ctx.fillStyle = cWaterFreeFill;
+          ctx.fillRect(-tw, 0, tw * 2, tankH * 2);
+          ctx.strokeStyle = cWaterFree;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(-tw, 0);
+          ctx.lineTo(tw, 0);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.strokeStyle = (!isFull && !isEmpty) ? cWaterFree : (t.side === 'port' ? cPort : cStbd);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x0, botY - tankH, tw, tankH);
+
+        ctx.fillStyle = t.side === 'port' ? cPort : cStbd;
+        ctx.font = 'bold 11px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(t.id, x0 + tw / 2, botY - tankH - 6);
+      });
+
+      ctx.strokeStyle = cHull;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-shipDrawW / 2, -hullH / 2, shipDrawW, hullH);
+
+      function drawDimArrow(x1, y1, x2, y2, label, color) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const head = 5;
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x1 + head * Math.cos(ang + 0.5), y1 + head * Math.sin(ang + 0.5));
+        ctx.lineTo(x1 + head * Math.cos(ang - 0.5), y1 + head * Math.sin(ang - 0.5));
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - head * Math.cos(ang + 0.5), y2 - head * Math.sin(ang + 0.5));
+        ctx.lineTo(x2 - head * Math.cos(ang - 0.5), y2 - head * Math.sin(ang - 0.5));
+        ctx.closePath();
+        ctx.fill();
+
+        const mx = (x1 + x2) / 2;
+        const my = (y1 + y2) / 2;
+        ctx.font = 'bold 11px Consolas, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const twText = ctx.measureText(label).width + 6;
+        ctx.fillStyle = cBg;
+        ctx.fillRect(mx - twText / 2, my - 7, twText, 14);
+        ctx.fillStyle = color;
+        ctx.fillText(label, mx, my);
+        ctx.restore();
+      }
+
+      drawDimArrow(-shipDrawW / 2, -hullH / 2 - 14, shipDrawW / 2, -hullH / 2 - 14, `B = ${state.B} m`, cHull);
+      drawDimArrow(shipDrawW / 2 + 18, botY - tankH, shipDrawW / 2 + 18, botY, `H=${state.H.toFixed(1)}m`, cWaterFree);
+      drawDimArrow(-shipDrawW / 2, botY + 14, -shipDrawW / 2 + tw, botY + 14, `bₜ=${(state.bt || state.B / tanks.length).toFixed(2)}m`, cMuted);
+
+      [
+        { y: botY, label: 'K', color: cText },
+        { y: botY - hullH * 0.48, label: 'G', color: cWaterFree },
+        { y: botY - hullH * 0.82, label: 'M', color: cStbd }
+      ].forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(0, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = 'bold 11px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(p.label, 8, p.y + 4);
+      });
+
+      ctx.restore();
+
+      // 4. 左下角 Google Maps 風格動態比例尺 (1 : N)
+      const niceSteps = [0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100];
+      const targetPx = 100;
+      const barMeters = niceSteps.find(v => v >= targetPx * meterPerPx) || 10;
+      const barPx = barMeters / meterPerPx;
+      const ratio = Math.max(1, Math.round((meterPerPx * 96) / 0.0254));
+      const x0 = 14, y0 = H - 18;
+
+      ctx.save();
+      ctx.fillStyle = cText;
+      ctx.font = 'bold 11px Consolas, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`1 : ${ratio}`, x0, y0 - 11);
+
+      ctx.fillStyle = cHull;
+      ctx.fillRect(x0, y0 - 6, barPx / 2, 6);
+      ctx.fillStyle = light ? '#ffffff' : '#0f172a';
+      ctx.fillRect(x0 + barPx / 2, y0 - 6, barPx / 2, 6);
+      ctx.strokeStyle = cText;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x0, y0 - 6, barPx, 6);
+
+      ctx.fillStyle = cTickMinor;
+      ctx.font = '10px Consolas, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('0', x0, y0 + 10);
+      ctx.textAlign = 'center';
+      ctx.fillText(`${barMeters / 2}`, x0 + barPx / 2, y0 + 10);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${barMeters} m`, x0 + barPx, y0 + 10);
+      ctx.restore();
+    }
+
+    // ==================== 分艙與考題邏輯 ====================
     function buildTanks(count) {
       const half = count / 2;
       tanks = [];
@@ -480,16 +1125,14 @@
         tanks.push({ id: `${i}S`, label: `右${i} (${i}S)`, side: 'stbd', index: i, pumpOutPct: 0 });
       }
 
-      // 建立滑桿卡片（之後拖曳滑桿只原地更新文字與數值，不再重建 DOM）
-      const grid = document.getElementById('tankSliderGrid');
-      grid.innerHTML = tanks.map((t, idx) => `
-        <div class="bg-[#081623] border border-[#1d394c] ${t.side === 'port' ? 'border-l-4 border-l-[#f87171]' : 'border-l-4 border-l-[#4ade80]'} rounded-xl p-3">
+      document.getElementById('tankSliderGrid').innerHTML = tanks.map((t, idx) => `
+        <div class="surface-sub p-3" style="border-left: 4px solid ${t.side === 'port' ? 'var(--port-red)' : 'var(--stbd-green)'};">
           <div class="flex justify-between items-center text-xs font-bold mb-1.5">
-            <span class="${t.side === 'port' ? 'text-[#f87171]' : 'text-[#4ade80]'}">${t.label}</span>
-            <span id="tStatus_${idx}" class="text-sky-300">滿艙 100%</span>
+            <span style="color: ${t.side === 'port' ? 'var(--port-red)' : 'var(--stbd-green)'};">${t.label}</span>
+            <span id="tStatus_${idx}" style="color: var(--accent-cyan);">滿艙 100%</span>
           </div>
           <input id="tSlider_${idx}" type="range" min="0" max="100" step="1" value="0" class="tank-slider" oninput="onSliderInput(${idx}, this.value)" />
-          <div class="flex justify-between text-[11px] font-num text-slate-400 mt-1">
+          <div class="flex justify-between text-[11px] font-num mt-1" style="color: var(--text-muted);">
             <span id="tPct_${idx}">抽出: 0%</span>
             <span id="tTon_${idx}">0.00 t</span>
           </div>
@@ -536,11 +1179,11 @@
       document.getElementById('inL').value = p.L;
       document.getElementById('inB').value = p.B;
       document.getElementById('inH').value = p.H;
-      document.getElementById('inTankCount').value = String(p.tankCount);
+      document.getElementById('inTankCount').value = p.tankCount;
 
       buildTanks(p.tankCount);
-      document.getElementById('inExamTarget').value = p.targetId === '1S' ? '右1' : p.targetId;
-      document.getElementById('inExamPct').value = String(p.targetPct);
+      document.getElementById('inExamTarget').value = p.targetText;
+      document.getElementById('inExamPct').value = p.targetPct;
       applyExamValues();
     }
 
@@ -552,18 +1195,15 @@
 
       let matched = false;
       tanks.forEach((t, idx) => {
-        if (t.id === targetId) {
-          t.pumpOutPct = targetPct;
-          matched = true;
-        } else {
-          t.pumpOutPct = 0;
-        }
+        t.pumpOutPct = (t.id === targetId) ? targetPct : 0;
+        if (t.id === targetId) matched = true;
         const sl = document.getElementById(`tSlider_${idx}`);
         if (sl) sl.value = t.pumpOutPct;
       });
+
       document.getElementById('examApplyStatus').textContent = matched
-        ? `已套用：${rawTarget} (${targetId}) 抽出 ${targetPct}%（其餘艙 100% 滿艙）`
-        : `找不到艙間「${rawTarget}」，已重置全部滿艙（支援 右1 / 1S / 左1 / 1P）`;
+        ? `已套用：${rawTarget} (${targetId}) 抽出 ${targetPct}%（其餘滿艙）`
+        : `找不到「${rawTarget}」，已重置滿艙（支援 右1 / 1S / 左1 / 1P）`;
       recalc();
     }
 
@@ -577,7 +1217,6 @@
       recalc();
     }
 
-    // ==================== 物理計算 ====================
     function recalc() {
       const W = +document.getElementById('inW').value || 8000;
       const KM = +document.getElementById('inKM').value || 7.5;
@@ -594,38 +1233,32 @@
       const singleFullTons = singleVol * rho;
       const iSingle = isTri ? (L * Math.pow(bt, 3) / 36) : (L * Math.pow(bt, 3) / 12);
 
-      let totalWOut = 0;
-      let totalMomV = 0;
-      let totalMomH = 0;
-      let totalI = 0;
+      let totalWOut = 0, totalMomV = 0, totalMomH = 0, totalI = 0;
 
       tanks.forEach((t, idx) => {
         const f = t.pumpOutPct / 100;
         const wOut = singleFullTons * f;
         const kgOut = H * (1 - f * 0.5);
-        const tcgMag = isTri ? (bt * (t.index - 1) + bt / 3) : (bt * (t.index - 0.5));
+        const tcgMag = isTri ? (bt * (t.index - 1) + bt / 3) : Math.abs(B / 2 - (idx + 0.5) * bt);
         const sign = t.side === 'stbd' ? 1 : -1;
 
         totalWOut += wOut;
         totalMomV += wOut * (KG - kgOut);
         totalMomH += wOut * tcgMag * sign;
-        if (t.pumpOutPct > 0.01 && t.pumpOutPct < 99.99) {
-          totalI += iSingle;
-        }
+        if (t.pumpOutPct > 0.01 && t.pumpOutPct < 99.99) totalI += iSingle;
 
-        // 原地更新滑桿卡片文字
         const rem = 100 - t.pumpOutPct;
         const stEl = document.getElementById(`tStatus_${idx}`);
         if (stEl) {
           if (rem >= 99.9) {
             stEl.textContent = '滿艙 100%';
-            stEl.className = 'text-sky-300';
+            stEl.style.color = 'var(--accent-cyan)';
           } else if (rem <= 0.1) {
             stEl.textContent = '空艙 0%';
-            stEl.className = 'text-slate-400';
+            stEl.style.color = 'var(--text-muted)';
           } else {
             stEl.textContent = `半滿 ${rem.toFixed(0)}% (自由液面)`;
-            stEl.className = 'text-amber-300';
+            stEl.style.color = 'var(--accent-amber)';
           }
         }
         const pctEl = document.getElementById(`tPct_${idx}`);
@@ -634,7 +1267,13 @@
         if (tonEl) tonEl.textContent = `${wOut.toFixed(2)} t`;
       });
 
-      const delta = Math.max(1, W - totalWOut);
+      // 即時上浮／下沉 (吃水變化 Δd) 計算
+      const deltaW = -totalWOut; // 抽出水重量減輕 (ΔW < 0)
+      const Aw = isTri ? (0.5 * L * B) : (L * B);
+      const tpc = (Aw * rho) / 100; // 每公分吃水噸數 (t/cm)
+      const deltaD = (Aw * rho > 0) ? (deltaW / (Aw * rho)) : 0; // 平均吃水變化 (m)
+
+      const delta = Math.max(1, W + deltaW);
       const gm0 = KM - KG;
       const gg1 = totalMomV / delta;
       const fsm = totalI * rho;
@@ -648,365 +1287,73 @@
       const heelDeg = heelAbs * heelSign;
       const dirStr = heelAbs < 0.005 ? '正浮' : (heelSign > 0 ? '左傾' : '右傾');
 
-      state = { isTri, heelDeg, gmNew };
+      const sizeChanged = state.L !== L || state.B !== B;
+      state = { isTri, heelDeg, gmNew, L, B, H, bt, deltaW, tpc, deltaD };
+      if (sizeChanged) rebuild3DFloorGrid();
 
-      // 狀態列指標卡
-      document.getElementById('kpiDelta').textContent = `${delta.toFixed(1)} t`;
-      document.getElementById('kpiFSC').textContent = `${fsc.toFixed(3)} m`;
-      document.getElementById('kpiGM').textContent = `${gmNew.toFixed(3)} m`;
-      document.getElementById('kpiHeel').textContent = `${dirStr} ${heelAbs.toFixed(2)}°`;
+      document.getElementById('hud3dDim').textContent = `L=${L}m B=${B}m H=${H.toFixed(1)}m | 每格 = 1 × 1 m`;
+      document.getElementById('hud3dSink').textContent = Math.abs(deltaD) < 0.0005
+        ? 'Δd: 0.000 m (平衡)'
+        : (deltaD < 0 ? `上浮 ${deltaD.toFixed(3)} m` : `下沉 +${deltaD.toFixed(3)} m`);
+
+      document.getElementById('formulaHint').textContent = isTri
+        ? `i = L·bₜ³/36 ｜ tcg = ±bₜ/3 (±${(bt / 3).toFixed(2)}m)`
+        : `i = L·bₜ³/12 ｜ tcg = ±(B/2 - (idx+0.5)bₜ)`;
+
+      document.getElementById('barKM').textContent = KM.toFixed(1);
+      document.getElementById('barKG').textContent = KG.toFixed(1);
+      document.getElementById('barDelta').textContent = `${delta.toFixed(1)} t`;
+      document.getElementById('barWOut').textContent = `ΔW: ${deltaW.toFixed(2)} t`;
+      document.getElementById('barTPC').textContent = tpc.toFixed(3);
+      document.getElementById('barDraftDelta').textContent = `${deltaD > 0 ? '+' : ''}${deltaD.toFixed(3)} m`;
+      document.getElementById('barSinkLabel').textContent = Math.abs(deltaD) < 0.0005
+        ? '吃水平衡'
+        : (deltaD < 0 ? '船體上浮 ▲' : '船體下沉 ▼');
+
+      document.getElementById('barFSM').textContent = fsm.toFixed(1);
+      document.getElementById('barFSC').textContent = fsc.toFixed(3);
+      document.getElementById('barGM').textContent = `${gmNew.toFixed(3)} m`;
+      document.getElementById('barHeel').textContent = `${heelAbs.toFixed(2)}°`;
+      document.getElementById('barDir').textContent = dirStr;
       document.getElementById('lblHeel2D').textContent = `${dirStr} ${heelAbs.toFixed(2)}°`;
 
-      // Excel 三段式儀表板
-      document.getElementById('exW').textContent = `${W.toFixed(1)} t`;
-      document.getElementById('exKMKG').textContent = `${KM.toFixed(2)} / ${KG.toFixed(2)} m`;
-      document.getElementById('exw').textContent = `${totalWOut.toFixed(2)} t`;
-      document.getElementById('exDim').textContent = `${L} × ${bt.toFixed(2)} × ${H} m`;
-      document.getElementById('exRho').textContent = `${rho.toFixed(3)} t/m³`;
-
-      document.getElementById('exIFormula').textContent = isTri ? 'L·bₜ³/36 (三角形)' : 'L·bₜ³/12 (廂型)';
-      document.getElementById('exI').textContent = `${totalI.toFixed(2)} m⁴`;
-      document.getElementById('exFSM').textContent = `${fsm.toFixed(2)} t·m`;
-      document.getElementById('exFSC').textContent = `${fsc.toFixed(3)} m`;
-      document.getElementById('exGG1').textContent = `${gg1.toFixed(3)} m`;
-      const tcgDisp = isTri ? (bt / 3).toFixed(2) : (bt / 2).toFixed(2);
-      document.getElementById('exTCG').textContent = `±${tcgDisp} m / ${g2gv.toFixed(3)} m`;
-
-      document.getElementById('exGM0').textContent = `${gm0.toFixed(3)} m`;
-      document.getElementById('exGMNew').textContent = `${gmNew.toFixed(3)} m`;
-      document.getElementById('exTan').textContent = tanTheta.toFixed(5);
-      document.getElementById('exHeel').textContent = `${dirStr} ${heelAbs.toFixed(2)}°`;
-
-      // 安全燈號與警報音判定
-      const gmCard = document.getElementById('kpiGMCard');
-      const heelCard = document.getElementById('kpiHeelCard');
-      const alarmTxt = document.getElementById('kpiAlarmTxt');
-      const kpiHeel = document.getElementById('kpiHeel');
-      const exAlarm = document.getElementById('exAlarm');
-
-      gmCard.className = 'bg-[#081623] border border-[#1d394c] rounded-lg p-2.5 text-center';
-      heelCard.className = 'rounded-lg p-2.5 text-center border';
-
+      const card = document.getElementById('barAlarmCard');
+      const badge = document.getElementById('barAlarmBadge');
+      card.classList.remove('pulse-danger');
       let lv = 'ok';
       if (gmNew <= 0) {
         lv = 'gm_neg';
-        gmCard.classList.add('pulse-danger');
-        heelCard.classList.add('pulse-danger');
-        alarmTxt.className = 'text-[11px] font-bold text-red-300';
-        alarmTxt.textContent = '負穩度 GM ≤ 0';
-        kpiHeel.className = 'font-num text-lg font-bold text-red-300 mt-0.5';
-        exAlarm.className = 'font-bold text-red-400';
-        exAlarm.textContent = '負穩度警告：GM ≤ 0';
+        card.classList.add('pulse-danger');
+        card.style.borderLeftColor = '#ef4444';
+        badge.style.color = '#f87171';
+        badge.textContent = '負穩度警告：GM ≤ 0';
       } else if (heelAbs > 15) {
         lv = 'danger';
-        heelCard.classList.add('bg-red-950/55', 'border-red-500');
-        alarmTxt.className = 'text-[11px] font-bold text-red-300';
-        alarmTxt.textContent = '紅色警報 (>15°)';
-        kpiHeel.className = 'font-num text-lg font-bold text-red-300 mt-0.5';
-        exAlarm.className = 'font-bold text-red-400';
-        exAlarm.textContent = '紅色警報：超過 15°';
+        card.style.borderLeftColor = '#ef4444';
+        badge.style.color = '#f87171';
+        badge.textContent = '紅色警報：超過 15°';
       } else if (heelAbs >= 5) {
         lv = 'warn';
-        heelCard.classList.add('bg-amber-950/50', 'border-amber-400');
-        alarmTxt.className = 'text-[11px] font-bold text-amber-300';
-        alarmTxt.textContent = '黃色警報 (5°-15°)';
-        kpiHeel.className = 'font-num text-lg font-bold text-amber-300 mt-0.5';
-        exAlarm.className = 'font-bold text-amber-300';
-        exAlarm.textContent = '黃色警報：5° 至 15°';
+        card.style.borderLeftColor = '#facc15';
+        badge.style.color = 'var(--accent-amber)';
+        badge.textContent = '黃色警報：5° ～ 15°';
       } else {
         lv = 'ok';
-        heelCard.classList.add('bg-emerald-950/50', 'border-emerald-500/50');
-        alarmTxt.className = 'text-[11px] font-bold text-emerald-300';
-        alarmTxt.textContent = '正常 (<5°)';
-        kpiHeel.className = 'font-num text-lg font-bold text-emerald-300 mt-0.5';
-        exAlarm.className = 'font-bold text-emerald-300';
-        exAlarm.textContent = '正常：未達 5°';
+        card.style.borderLeftColor = 'var(--accent-cyan)';
+        badge.style.color = 'var(--stbd-green)';
+        badge.textContent = '正常：未達 5°';
       }
 
       updateAlarmSound(lv);
-      rebuild3D();
-      draw2D();
+      queueRender();
     }
 
-    // ==================== 3D 幾何重建（防 Z-fighting 完整修復） ====================
-    function rebuild3D() {
-      if (!shipGroup) return;
-      clearGroup(shipGroup);
-
-      const scaleL = 12, scaleB = 6.4, scaleH = 2.6, tankH = 1.1;
-      const n = tanks.length;
-      const tw = scaleB / n;
-
-      if (state.isTri) {
-        // 1. 三角形船體外框（船艉在 -Z，尖艏在 +Z）
-        const hullShape = new THREE.Shape();
-        hullShape.moveTo(-scaleB / 2, -scaleL / 2);
-        hullShape.lineTo(scaleB / 2, -scaleL / 2);
-        hullShape.lineTo(0, scaleL / 2);
-        hullShape.closePath();
-
-        const hullGeo = new THREE.ExtrudeGeometry(hullShape, { depth: scaleH, bevelEnabled: false });
-        hullGeo.rotateX(-Math.PI / 2);
-        hullGeo.translate(0, -scaleH / 2, 0);
-
-        const hullMesh = new THREE.Mesh(
-          hullGeo,
-          new THREE.MeshBasicMaterial({
-            color: 0x0ea5e9,
-            transparent: true,
-            opacity: 0.06,
-            depthWrite: false
-          })
-        );
-        hullMesh.renderOrder = 0;
-        shipGroup.add(hullMesh);
-
-        const hullLines = new THREE.LineSegments(
-          new THREE.EdgesGeometry(hullGeo),
-          new THREE.LineBasicMaterial({ color: 0x38bdf8 })
-        );
-        hullLines.renderOrder = 3;
-        shipGroup.add(hullLines);
-
-        // 2. 內部壓載水艙
-        const bowY = (x) => (scaleL / 2) - (Math.abs(x) / (scaleB / 2)) * scaleL;
-
-        tanks.forEach((t, idx) => {
-          const rem = (100 - t.pumpOutPct) / 100;
-          const isFree = rem > 0.001 && rem < 0.999;
-          const borderColor = t.side === 'port' ? 0xf87171 : 0x4ade80;
-
-          // 與 2D 橫剖面 100% 一致：左舷 (1P, idx=0) 在畫面左側，右舷 (1S, idx=n-1) 在畫面右側
-          const xMin = -(scaleB / 2) + tw * idx;
-          const xMax = xMin + tw;
-
-          const tShape = new THREE.Shape();
-          tShape.moveTo(xMin, -scaleL / 2);
-          tShape.lineTo(xMax, -scaleL / 2);
-          tShape.lineTo(xMax, bowY(xMax));
-          if (xMin < 0 && xMax > 0) tShape.lineTo(0, scaleL / 2);
-          tShape.lineTo(xMin, bowY(xMin));
-          tShape.closePath();
-
-          // 艙框線 (renderOrder: 2)
-          const fGeo = new THREE.ExtrudeGeometry(tShape, { depth: tankH, bevelEnabled: false });
-          fGeo.rotateX(-Math.PI / 2);
-          fGeo.translate(0, -scaleH / 2, 0);
-          const fEdges = new THREE.EdgesGeometry(fGeo);
-          fGeo.dispose();
-          const fLines = new THREE.LineSegments(
-            fEdges,
-            new THREE.LineBasicMaterial({ color: isFree ? 0xfacc15 : borderColor })
-          );
-          fLines.renderOrder = 2;
-          shipGroup.add(fLines);
-
-          // 水體 (renderOrder: 1)：以各艙 boundingBox 中心點 (cx, cz) 內縮 0.95、墊高 0.03
-          if (rem > 0.001) {
-            const wh = Math.max(0.04, tankH * rem * 0.94);
-            const wGeo = new THREE.ExtrudeGeometry(tShape, { depth: wh, bevelEnabled: false });
-            wGeo.rotateX(-Math.PI / 2);
-
-            wGeo.computeBoundingBox();
-            const cx = (wGeo.boundingBox.min.x + wGeo.boundingBox.max.x) / 2;
-            const cz = (wGeo.boundingBox.min.z + wGeo.boundingBox.max.z) / 2;
-            wGeo.translate(-cx, 0, -cz);
-            wGeo.scale(0.95, 1, 0.95);
-            wGeo.translate(cx, -scaleH / 2 + 0.03, cz);
-
-            const wMesh = new THREE.Mesh(
-              wGeo,
-              new THREE.MeshBasicMaterial({
-                color: isFree ? 0xfacc15 : 0x38bdf8,
-                transparent: true,
-                opacity: isFree ? 0.72 : 0.62,
-                side: THREE.FrontSide,
-                depthWrite: true
-              })
-            );
-            wMesh.renderOrder = 1;
-            shipGroup.add(wMesh);
-          }
-        });
-      } else {
-        // 廂型船體
-        const hullGeo = new THREE.BoxGeometry(scaleB, scaleH, scaleL);
-        const hullMesh = new THREE.Mesh(
-          hullGeo,
-          new THREE.MeshBasicMaterial({
-            color: 0x0ea5e9,
-            transparent: true,
-            opacity: 0.06,
-            depthWrite: false
-          })
-        );
-        hullMesh.renderOrder = 0;
-        shipGroup.add(hullMesh);
-
-        const hullLines = new THREE.LineSegments(
-          new THREE.EdgesGeometry(hullGeo),
-          new THREE.LineBasicMaterial({ color: 0x38bdf8 })
-        );
-        hullLines.renderOrder = 3;
-        shipGroup.add(hullLines);
-
-        tanks.forEach((t, idx) => {
-          const rem = (100 - t.pumpOutPct) / 100;
-          // 與 2D 橫剖面 100% 一致：左舷 (1P, idx=0) 在畫面左側，右舷 (1S, idx=n-1) 在畫面右側
-          const xCenter = -(scaleB / 2) + tw * (idx + 0.5);
-          const isFree = rem > 0.001 && rem < 0.999;
-          const borderColor = t.side === 'port' ? 0xf87171 : 0x4ade80;
-
-          const fGeo = new THREE.BoxGeometry(tw * 0.98, tankH, scaleL * 0.98);
-          const fEdges = new THREE.EdgesGeometry(fGeo);
-          fGeo.dispose();
-          const fLines = new THREE.LineSegments(
-            fEdges,
-            new THREE.LineBasicMaterial({ color: isFree ? 0xfacc15 : borderColor })
-          );
-          fLines.position.set(xCenter, -scaleH / 2 + tankH / 2, 0);
-          fLines.renderOrder = 2;
-          shipGroup.add(fLines);
-
-          if (rem > 0.001) {
-            const wh = Math.max(0.04, tankH * rem * 0.94);
-            const wGeo = new THREE.BoxGeometry(tw * 0.93, wh, scaleL * 0.93);
-            const wMesh = new THREE.Mesh(
-              wGeo,
-              new THREE.MeshBasicMaterial({
-                color: isFree ? 0xfacc15 : 0x38bdf8,
-                transparent: true,
-                opacity: isFree ? 0.72 : 0.62,
-                side: THREE.FrontSide,
-                depthWrite: true
-              })
-            );
-            wMesh.position.set(xCenter, -scaleH / 2 + 0.03 + wh / 2, 0);
-            wMesh.renderOrder = 1;
-            shipGroup.add(wMesh);
-          }
-        });
-      }
-
-      // 與 2D 橫剖面一致：左傾 (heelDeg > 0) 時，畫面左側 (1P 藍色滿艙) 下沉、右側 (1S 黃色半滿) 抬升
-      shipGroup.rotation.z = (Math.min(35, Math.max(-35, state.heelDeg)) * Math.PI) / 180;
-    }
-
-    // ==================== 2D 橫剖面繪製 ====================
-    function draw2D() {
-      const canvas = document.getElementById('canvas2d');
-      if (!canvas) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const W = Math.max(vp2dBox.clientWidth || 360, 160);
-      const H = Math.max(vp2dBox.clientHeight || 250, 160);
-      const targetW = Math.round(W * dpr);
-      const targetH = Math.round(H * dpr);
-      if (canvas.width !== targetW || canvas.height !== targetH) {
-        canvas.width = targetW;
-        canvas.height = targetH;
-      }
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      // 背景
-      ctx.fillStyle = '#040c14';
-      ctx.fillRect(0, 0, W, H);
-
-      // 水平海面線
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(0, H * 0.56);
-      ctx.lineTo(W, H * 0.56);
-      ctx.stroke();
-
-      const hullW = Math.min(W * 0.64, 240);
-      const hullH = Math.min(H * 0.54, 122);
-      const tankH = hullH * 0.40;
-      const rollRad = -(Math.min(32, Math.max(-32, state.heelDeg)) * Math.PI) / 180;
-
-      ctx.save();
-      ctx.translate(W / 2, H * 0.52);
-      ctx.rotate(rollRad);
-
-      // 虛線中心軸 CL
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-      ctx.setLineDash([4, 4]);
-      ctx.beginPath();
-      ctx.moveTo(0, -hullH * 0.68);
-      ctx.lineTo(0, hullH * 0.68);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      // 分艙繪製
-      const tw = hullW / tanks.length;
-      const botY = hullH / 2;
-      tanks.forEach((t, idx) => {
-        const x0 = -hullW / 2 + idx * tw;
-        const rem = (100 - t.pumpOutPct) / 100;
-        const isFull = rem >= 0.999;
-        const isEmpty = rem <= 0.001;
-
-        if (isFull) {
-          // 滿艙亮藍矩形：直接填滿，不做水平裁切
-          ctx.fillStyle = '#38bdf8';
-          ctx.fillRect(x0 + 1, botY - tankH + 1, tw - 2, tankH - 2);
-        } else if (!isEmpty) {
-          // 半滿琥珀金矩形與水平自由液面線
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(x0 + 1, botY - tankH + 1, tw - 2, tankH - 2);
-          ctx.clip();
-          const fillH = tankH * rem;
-          ctx.fillStyle = 'rgba(250, 204, 21, 0.32)';
-          ctx.fillRect(x0, botY - fillH, tw, fillH);
-          ctx.strokeStyle = '#facc15';
-          ctx.lineWidth = 2.5;
-          ctx.beginPath();
-          ctx.moveTo(x0, botY - fillH);
-          ctx.lineTo(x0 + tw, botY - fillH);
-          ctx.stroke();
-          ctx.restore();
-        }
-
-        ctx.strokeStyle = (!isFull && !isEmpty) ? '#facc15' : (t.side === 'port' ? '#f87171' : '#4ade80');
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x0, botY - tankH, tw, tankH);
-
-        ctx.fillStyle = '#f1f5f9';
-        ctx.font = 'bold 11px Consolas, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(t.id, x0 + tw / 2, botY - tankH - 6);
-      });
-
-      // 船體外框
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(-hullW / 2, -hullH / 2, hullW, hullH);
-
-      // K / G / M 點
-      const pts = [
-        { y: botY, label: 'K', color: '#f1f5f9' },
-        { y: botY - hullH * 0.48, label: 'G', color: '#facc15' },
-        { y: botY - hullH * 0.82, label: 'M', color: '#4ade80' }
-      ];
-      pts.forEach(p => {
-        ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(0, p.y, 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.font = 'bold 11px Consolas, monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(p.label, 8, p.y + 4);
-      });
-
-      ctx.restore();
-    }
-
-    // 啟動初始化（確保 iPad/Safari 載入時正確繪製 2D/3D）
-    init3D();
-    switchHull('triangle');
-    setTimeout(handleResize, 120);
+    window.onload = function () {
+      init3D();
+      switchHull('triangle');
+      rebuild3DFloorGrid();
+      setTimeout(handleResize, 120);
+    };
   </script>
 </body>
 </html>
