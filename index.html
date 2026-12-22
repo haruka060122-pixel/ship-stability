@@ -83,7 +83,7 @@
     /* Sticky Viewport Wrapper */
     .viewport-wrapper { position: static; display: flex; flex-direction: column; gap: 10px; z-index: 30; }
     .viewport-wrapper.pinned {
-      position: sticky; top: 0; z-index: 50;
+      position: sticky; top: 0; z-index: 40;
       background: var(--bg); padding: 4px 0 6px 0;
       box-shadow: 0 8px 24px rgba(0,0,0,0.45);
       border-radius: 12px;
@@ -116,14 +116,14 @@
     .compact #threeContainer { height: 175px; }
     .three-overlay {
       position: absolute; left: 8px; bottom: 8px; display: flex; gap: 5px;
-      z-index: 40; pointer-events: auto;
+      z-index: 50; pointer-events: auto;
     }
     .three-overlay .btn {
       pointer-events: auto; touch-action: manipulation;
-      background: rgba(15, 23, 42, 0.88); color: #f8fafc;
-      border-color: rgba(148, 163, 184, 0.5);
+      background: rgba(15, 23, 42, 0.9); color: #f8fafc;
+      border-color: rgba(148, 163, 184, 0.55);
     }
-    body.light .three-overlay .btn { background: rgba(255, 255, 255, 0.94); color: #0f172a; }
+    body.light .three-overlay .btn { background: rgba(255, 255, 255, 0.95); color: #0f172a; }
     .three-info {
       position: absolute; left: 8px; top: 8px; z-index: 10;
       background: rgba(7,16,28,0.75); color: #e2e8f0; border: 1px solid rgba(56,189,248,0.45);
@@ -314,7 +314,7 @@
     <button class="btn active" id="btnPin">📌 固定視窗：開</button>
     <button class="btn" id="btnCompact">精簡高度：關</button>
     <button class="btn" id="btnTheme">☀️ 日間模式</button>
-    <button class="btn active" id="btnSound">🔔 警報音：開</button>
+    <button class="btn active" id="btnAudio">🔔 警報音：開</button>
   </div>
 
   <!-- 置頂固定雙視窗 -->
@@ -361,7 +361,7 @@
     <div class="kpi-grid">
       <div class="kpi">
         <div class="kpi-label">即時排水量 W_new</div>
-        <div class="kpi-val mono" id="kpiW">15000.0 t</div>
+        <div class="kpi-val mono" id="kpiW">10000.0 t</div>
         <div class="kpi-sub" id="kpiDeltaW">淨變動 ΔW: 0.0 t</div>
       </div>
       <div class="kpi">
@@ -376,7 +376,7 @@
       </div>
       <div class="kpi" id="kpiGMCard">
         <div class="kpi-label">新穩心高度 GM_new</div>
-        <div class="kpi-val mono" id="kpiGM">-0.500 m</div>
+        <div class="kpi-val mono" id="kpiGM">0.800 m</div>
         <div class="kpi-sub" id="kpiGG1">GG₁: 0.000 m</div>
       </div>
       <div class="kpi">
@@ -404,11 +404,11 @@
       （比重
       <input class="blank-input sm" id="inSG" type="number" step="0.005" value="1.025" />
       ），排水量
-      <input class="blank-input" id="inW0" type="number" step="10" value="15000" />
+      <input class="blank-input" id="inW0" type="number" step="10" value="10000" />
       噸，KM =
-      <input class="blank-input sm" id="inKM" type="number" step="0.05" value="10.5" />
+      <input class="blank-input sm" id="inKM" type="number" step="0.05" value="8.4" />
       公尺，KG =
-      <input class="blank-input sm" id="inKG" type="number" step="0.05" value="11" />
+      <input class="blank-input sm" id="inKG" type="number" step="0.05" value="7.6" />
       公尺。其壓載水艙長
       <input class="blank-input sm" id="inL" type="number" step="0.5" value="24" />
       公尺、寬
@@ -481,15 +481,15 @@
       </div>
       <div class="ex-in-row">
         <span class="ex-in-label">船舶排水量 W (ton)</span>
-        <input class="ex-in-box" id="exInW" type="number" step="10" value="15000" />
+        <input class="ex-in-box" id="exInW" type="number" step="10" value="10000" />
       </div>
       <div class="ex-in-row">
         <span class="ex-in-label">龍骨至穩心 KM (m)</span>
-        <input class="ex-in-box" id="exInKM" type="number" step="0.05" value="10.5" />
+        <input class="ex-in-box" id="exInKM" type="number" step="0.05" value="8.4" />
       </div>
       <div class="ex-in-row">
         <span class="ex-in-label">龍骨至重心 KG (m)</span>
-        <input class="ex-in-box" id="exInKG" type="number" step="0.05" value="11" />
+        <input class="ex-in-box" id="exInKG" type="number" step="0.05" value="7.6" />
       </div>
       <div class="ex-in-row">
         <span class="ex-in-label">被移動貨物重量 w (ton)</span>
@@ -537,7 +537,7 @@
           <span class="ex-calc-formula">= KM - KG</span>
         </div>
         <div class="ex-calc-right">
-          <span class="ex-calc-val" id="exGM0Val">-0.500 m</span>
+          <span class="ex-calc-val" id="exGM0Val">0.800 m</span>
         </div>
       </div>
 
@@ -600,8 +600,8 @@
           <span class="ex-calc-formula">= 原 GM - GG₁ - G₁Gv</span>
         </div>
         <div class="ex-calc-right">
-          <span class="ex-calc-val gm-neg" id="exGMnewVal">-0.500 m</span>
-          <span class="ex-calc-sub" id="exGMnewSub">(-0.50000)</span>
+          <span class="ex-calc-val gm-pos" id="exGMnewVal">0.800 m</span>
+          <span class="ex-calc-sub" id="exGMnewSub">(0.80000)</span>
         </div>
       </div>
     </div>
@@ -668,7 +668,8 @@ document.addEventListener("DOMContentLoaded", function() {
 
   const $ = (id) => document.getElementById(id);
   const lastValidNums = {};
-  const numVal = (id, fallback) => {
+
+  function numVal(id, fallback) {
     const el = $(id);
     if (!el) return fallback;
     const raw = String(el.value ?? "").trim();
@@ -681,32 +682,114 @@ document.addEventListener("DOMContentLoaded", function() {
       return v;
     }
     return Number.isFinite(lastValidNums[id]) ? lastValidNums[id] : fallback;
-  };
-  const roundIf = (v, digits = 3) => {
+  }
+
+  function roundIf(v, digits = 3) {
     if (!Number.isFinite(v)) return 0;
     if (!state.useExcelRound) return v;
     const f = Math.pow(10, digits);
     return Math.round(v * f) / f;
-  };
-  const fmt = (v, digits = 3) => Number.isFinite(v) ? v.toFixed(digits) : "0.000";
+  }
 
-  let audioCtx = null;
-  function playTone(freq, dur) {
+  function fmt(v, digits = 3) {
+    return Number.isFinite(v) ? v.toFixed(digits) : "0.000";
+  }
+
+  // ====== iOS Safari / Mobile Compatible Web Audio API Alarm ======
+  let alarmCooldownTimer = null;
+  let audioUnlocked = false;
+
+  function getOrCreateAudioCtx() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!window.__alarmAudioCtx) {
+      window.__alarmAudioCtx = new AudioCtx();
+    }
+    return window.__alarmAudioCtx;
+  }
+
+  function unlockAudio() {
+    const ctx = getOrCreateAudioCtx();
+    if (!ctx) return null;
+    try {
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      if (!audioUnlocked) {
+        const buffer = ctx.createBuffer(1, 1, 22050);
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.connect(ctx.destination);
+        source.start(0);
+        audioUnlocked = true;
+      }
+    } catch (e) {}
+    return ctx;
+  }
+
+  ["pointerdown", "touchstart", "click"].forEach((evt) => {
+    window.addEventListener(evt, unlockAudio, { once: true, passive: true });
+  });
+
+  function stopAlarmLoop() {
+    if (alarmCooldownTimer) {
+      clearTimeout(alarmCooldownTimer);
+      alarmCooldownTimer = null;
+    }
+  }
+
+  function playTone(freq, dur, waveType = "sine", peakGain = 0.08) {
     if (!state.soundEnabled) return;
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.value = 0.05;
+      const ctx = unlockAudio();
+      if (!ctx) return;
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = waveType;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + dur);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.02);
     } catch (e) {}
   }
 
+  function playAlarmBeep(severity) {
+    if (!state.soundEnabled || severity <= 0) {
+      stopAlarmLoop();
+      return;
+    }
+    if (alarmCooldownTimer) return;
+    const isSevere = severity >= 2;
+    playTone(
+      isSevere ? 880 : 520,
+      isSevere ? 0.22 : 0.16,
+      isSevere ? "sawtooth" : "triangle",
+      isSevere ? 0.09 : 0.07
+    );
+    if (isSevere) {
+      setTimeout(() => {
+        if (state.soundEnabled && state.lastAlarmLevel >= 2) {
+          playTone(660, 0.2, "sawtooth", 0.08);
+        }
+      }, 240);
+    }
+    alarmCooldownTimer = setTimeout(() => {
+      alarmCooldownTimer = null;
+      if (state.soundEnabled && state.lastAlarmLevel > 0) {
+        playAlarmBeep(state.lastAlarmLevel);
+      }
+    }, isSevere ? 1300 : 1800);
+  }
+
+  // ====== Tank Labels & Sliders ======
   function getTankLabel(idx, total) {
     const half = total / 2;
     if (total % 2 === 0) {
@@ -723,6 +806,20 @@ document.addEventListener("DOMContentLoaded", function() {
     n = Math.max(1, Math.min(8, Math.round(n || 6)));
     while (state.tankOps.length < n) state.tankOps.push(0);
     if (state.tankOps.length > n) state.tankOps.length = n;
+  }
+
+  function updateTankSliderLabel(i) {
+    const op = state.tankOps[i] || 0;
+    const txt = $(`tankOpText_${i}`);
+    const fillTxt = $(`tankFillText_${i}`);
+    if (txt) {
+      txt.textContent = op < 0 ? `泵出 ${Math.abs(op)}%` : (op > 0 ? `打入 ${op}%` : "無變動");
+      txt.style.color = op < 0 ? "#f87171" : (op > 0 ? "#4ade80" : "var(--muted)");
+    }
+    if (fillTxt) {
+      const pPct = op < 0 ? (100 + op) : (op > 0 ? op : 100);
+      fillTxt.textContent = op === 0 ? "原狀 (滿艙)" : `裝載率: ${Math.round(pPct)}%`;
+    }
   }
 
   function buildTankSliders() {
@@ -775,23 +872,9 @@ document.addEventListener("DOMContentLoaded", function() {
     }
   }
 
-  function updateTankSliderLabel(i) {
-    const op = state.tankOps[i] || 0;
-    const txt = $(`tankOpText_${i}`);
-    const fillTxt = $(`tankFillText_${i}`);
-    if (txt) {
-      txt.textContent = op < 0 ? `泵出 ${Math.abs(op)}%` : (op > 0 ? `打入 ${op}%` : "無變動");
-      txt.style.color = op < 0 ? "#f87171" : (op > 0 ? "#4ade80" : "var(--muted)");
-    }
-    if (fillTxt) {
-      const pPct = op < 0 ? (100 + op) : (op > 0 ? op : 100);
-      fillTxt.textContent = op === 0 ? "原狀 (滿艙)" : `裝載率: ${Math.round(pPct)}%`;
-    }
-  }
-
   function applyPairSyntax() {
     const raw = ($("inPairSyntax")?.value || "").trim();
-    const n = state.tankOps.length;
+    const n = state.tankOps.length || 6;
     state.tankOps.fill(0);
     if (!raw) {
       buildTankSliders();
@@ -837,10 +920,11 @@ document.addEventListener("DOMContentLoaded", function() {
     computeAll();
   }
 
+  // ====== Hydrostatic & Stability Calculations ======
   function computeAll() {
-    const W0 = Math.max(1, numVal("inW0", 15000));
-    const KM = numVal("inKM", 10.5);
-    const KG = numVal("inKG", 11);
+    const W0 = Math.max(1, numVal("inW0", 10000));
+    const KM = numVal("inKM", 8.4);
+    const KG = numVal("inKG", 7.6);
     const GM0 = KM - KG;
     const SG = Math.max(0.01, numVal("inSG", 1.025));
     const L = Math.max(0.1, numVal("inL", 24));
@@ -869,7 +953,6 @@ document.addEventListener("DOMContentLoaded", function() {
 
     for (let i = 0; i < n; i++) {
       const op = state.tankOps[i] || 0;
-      // For triangular hull with 2 tanks, centroid distance from centerline is b/3 (left: -b/3, right: +b/3)
       const d = isTri ? (i === 0 ? -(b / 3) : (b / 3)) : ((i - (n - 1) / 2) * b);
       if (op < 0) {
         const pOut = Math.abs(op) / 100;
@@ -908,7 +991,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
     const gg1Out = Wnew > 0 ? sumMomVertOut / Wnew : 0;
     const gg1In = Wnew > 0 ? sumMomVertIn / Wnew : 0;
-    const netGG1 = gg1Out - gg1In; // positive netGG1 = reduction in GM for pumping out
+    const netGG1 = gg1Out - gg1In;
     const displayDv = totalMovedW > 0 ? (sumMomVertOut + sumMomVertIn) / totalMovedW : 0;
     const displayDh = totalMovedW > 0 ? Math.abs(sumMlist) / totalMovedW : 0;
 
@@ -917,7 +1000,6 @@ document.addEventListener("DOMContentLoaded", function() {
     const G1Gv = Wnew > 0 ? (sumI * SG) / Wnew : 0;
     const G2Gv = Wnew > 0 ? Math.abs(sumMlist) / Wnew : 0;
 
-    // Formula matching reference photo: 新 GM = 原 GM - GG₁ - G₁Gv
     const GMnewRaw = GM0 - netGG1 - G1Gv;
     const GMnew = roundIf(GMnewRaw, 3);
 
@@ -1037,7 +1119,7 @@ document.addEventListener("DOMContentLoaded", function() {
     if ($("exInb")) $("exInb").value = fmt(r.b, 2);
     if ($("exInk")) $("exInk").value = String(r.freeSurfaceCount);
 
-    // Column 2: Green auto-calc (matching reference photo exactly)
+    // Column 2: Green auto-calc
     if ($("exGM0Val")) $("exGM0Val").textContent = `${fmt(r.GM0, 3)} m`;
     if ($("exGG1Val")) $("exGG1Val").textContent = `${fmt(r.netGG1, 3)} m`;
     if ($("exGG1Sub")) $("exGG1Sub").textContent = `(${fmt(r.netGG1, 5)})`;
@@ -1104,12 +1186,13 @@ document.addEventListener("DOMContentLoaded", function() {
       }
     }
 
-    const lvl = r.isLoll ? 2 : (absAng > 10 ? 1 : 0);
-    if (lvl > state.lastAlarmLevel) {
-      if (lvl === 2) playTone(660, 0.25);
-      else if (lvl === 1) playTone(440, 0.15);
-    }
+    const lvl = r.isLoll ? 2 : (absAng > 15 ? 2 : (absAng >= 5 ? 1 : 0));
     state.lastAlarmLevel = lvl;
+    if (state.soundEnabled && lvl > 0) {
+      playAlarmBeep(lvl);
+    } else {
+      stopAlarmLoop();
+    }
   }
 
   // ====== Sutherland-Hodgman Horizontal Free Surface Clipping ======
@@ -1237,8 +1320,6 @@ document.addEventListener("DOMContentLoaded", function() {
       ctx.stroke();
     }
 
-    // Negative displayAngleDeg (Port list) rotates CCW (+radUp):
-    // -X (Port, left) sinks DOWN, +X (Starboard, right) rises UP.
     const radUp = (-r.displayAngleDeg * Math.PI) / 180;
     const draftOffset = Math.max(-1.5, Math.min(1.5, r.deltaDraft));
     const pivotY = -r.H * 0.5 - draftOffset * 0.35;
@@ -1318,14 +1399,12 @@ document.addEventListener("DOMContentLoaded", function() {
       ctx.fillText(getTankLabel(i, r.n), spLbl.x, spLbl.y - 2);
     }
 
-    // Green formula label on 2D canvas
     ctx.fillStyle = state.lightMode ? "#15803d" : "#4ade80";
     ctx.font = "bold 11px ui-monospace, monospace";
     ctx.textAlign = "left";
     const formulaText = state.hullType === "tri" ? "i = (L × b³) / 36" : "i = (L × b³) / 12";
     ctx.fillText(formulaText, 12, 18);
 
-    // Bottom scale bar
     const barY = h - 22;
     const barStartX = 14;
     const segPx = Math.max(10, 5 * pxPerM);
@@ -1359,6 +1438,18 @@ document.addEventListener("DOMContentLoaded", function() {
   let scene, camera, renderer, controls, shipRoot, waterMesh, gridHelper;
   let threeReady = false;
 
+  function setCameraView(pos, target = [0, 1, 0]) {
+    if (!threeReady || !camera) return;
+    camera.position.set(pos[0], pos[1], pos[2]);
+    if (controls) {
+      controls.target.set(target[0], target[1], target[2]);
+      controls.update();
+    } else {
+      camera.lookAt(target[0], target[1], target[2]);
+    }
+    if (renderer && scene) renderer.render(scene, camera);
+  }
+
   function initThree() {
     const container = $("threeContainer");
     if (!container || typeof THREE === "undefined") return;
@@ -1390,8 +1481,8 @@ document.addEventListener("DOMContentLoaded", function() {
         controls.update();
       }
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-      const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dir = new THREE.DirectionalLight(0xffffff, 0.9);
       dir.position.set(20, 35, -25);
       scene.add(dir);
 
@@ -1450,8 +1541,6 @@ document.addEventListener("DOMContentLoaded", function() {
       const hullDepth = Math.max(r.H * 2.2, 4.5);
       // Camera looks from stern (-Z) toward bow (+Z):
       // World +X is viewer LEFT (Port), World -X is viewer RIGHT (Starboard).
-      // Mirror local X (-p.x) and use rad3D = +(displayAngleDeg * Math.PI / 180)
-      // so Port list (displayAngleDeg < 0) sinks Port (+X, viewer left) DOWN and raises Starboard (-X, viewer right) UP.
       const rad3D = (r.displayAngleDeg * Math.PI) / 180;
       const pivotY = -r.H * 0.5 - Math.max(-1.5, Math.min(1.5, r.deltaDraft)) * 0.35;
 
@@ -1568,26 +1657,13 @@ document.addEventListener("DOMContentLoaded", function() {
           shipRoot.add(lMesh);
         }
       }
-      if (renderer && scene && camera) {
-        renderer.render(scene, camera);
-      }
-    } catch (e) {}
-  }
-
-  function setCameraView(pos, target = [0, 1, 0]) {
-    if (!threeReady || !camera) return;
-    camera.position.set(pos[0], pos[1], pos[2]);
-    if (controls) {
-      controls.target.set(target[0], target[1], target[2]);
-      controls.update();
-    } else {
-      camera.lookAt(target[0], target[1], target[2]);
+    } catch (e) {
+      console.error("3D rebuild error:", e);
     }
-    if (renderer && scene && camera) renderer.render(scene, camera);
   }
 
+  // ====== Event Bindings ======
   function bindAll() {
-    // Hull toggles
     $("btnHullBox")?.addEventListener("click", () => {
       if (state.hullType === "box") return;
       state.hullType = "box";
@@ -1611,7 +1687,6 @@ document.addEventListener("DOMContentLoaded", function() {
       computeAll();
     });
 
-    // Toolbar toggles
     $("btnRound")?.addEventListener("click", () => {
       state.useExcelRound = !state.useExcelRound;
       $("btnRound")?.classList.toggle("active", state.useExcelRound);
@@ -1656,10 +1731,19 @@ document.addEventListener("DOMContentLoaded", function() {
       }
     });
 
-    $("btnSound")?.addEventListener("click", () => {
+    $("btnAudio")?.addEventListener("click", () => {
       state.soundEnabled = !state.soundEnabled;
-      $("btnSound")?.classList.toggle("active", state.soundEnabled);
-      if ($("btnSound")) $("btnSound").textContent = "🔔 警報音：" + (state.soundEnabled ? "開" : "關");
+      $("btnAudio")?.classList.toggle("active", state.soundEnabled);
+      if ($("btnAudio")) $("btnAudio").textContent = "🔔 警報音：" + (state.soundEnabled ? "開" : "關");
+      if (state.soundEnabled) {
+        unlockAudio();
+        playTone(660, 0.1, "sine", 0.08);
+        if (state.lastAlarmLevel > 0) {
+          playAlarmBeep(state.lastAlarmLevel);
+        }
+      } else {
+        stopAlarmLoop();
+      }
     });
 
     $("btnToggleLollDir")?.addEventListener("click", () => {
@@ -1667,35 +1751,21 @@ document.addEventListener("DOMContentLoaded", function() {
       computeAll();
     });
 
-    // 3D Quick Camera View buttons
-    const bindCam = (id, pos) => {
-      const btn = $(id);
-      if (!btn) return;
-      const handler = (e) => {
-        e.stopPropagation();
-        e.preventDefault();
-        setCameraView(pos);
-      };
-      btn.addEventListener("click", handler);
-      btn.addEventListener("touchstart", handler, { passive: false });
-      btn.addEventListener("pointerdown", (e) => e.stopPropagation());
-    };
-    bindCam("camIso", [28, 18, -32]);
-    bindCam("camStern", [0, 6, -42]);
-    bindCam("camTop", [0, 52, -0.1]);
-
-    // Ensure quiz input fields are editable
-    ["inLiquid", "inSG", "inW0", "inKM", "inKG", "inL", "inLwl", "inB", "inH", "inPairSyntax"].forEach(id => {
+    // 3D quick camera view buttons
+    const bindCamBtn = (id, pos, target = [0, 1, 0]) => {
       const el = $(id);
-      if (el) {
-        el.disabled = false;
-        el.readOnly = false;
-      }
-    });
-    if ($("inBulkheads")) {
-      $("inBulkheads").readOnly = false;
-      $("inBulkheads").disabled = (state.hullType === "tri");
-    }
+      if (!el) return;
+      const handler = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        setCameraView(pos, target);
+      };
+      el.addEventListener("click", handler);
+      el.addEventListener("touchend", handler, { passive: false });
+    };
+    bindCamBtn("camIso", [28, 18, -32]);
+    bindCamBtn("camStern", [0, 4, -36]);
+    bindCamBtn("camTop", [0, 42, -0.01]);
 
     // Two-way sync between top exam sentence inputs & Excel yellow inputs
     const syncPairs = [
